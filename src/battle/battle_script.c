@@ -9613,11 +9613,17 @@ static BOOL BtlCmd_SetFieldCondition2(BattleSystem *battleSys, BattleContext *ba
         if (condition == FIELD_CONDITION_2_MAGIC_ROOM) {
             battleCtx->magicRoomTurns = 5;
         }
+        if (condition == FIELD_CONDITION_2_WONDER_ROOM) {
+            battleCtx->wonderRoomTurns = 5;
+        }
     } else if (opcode == OPCODE_FLAG_OFF) {
         battleCtx->fieldConditions2Mask &= ~condition;
 
         if (condition == FIELD_CONDITION_2_MAGIC_ROOM) {
             battleCtx->magicRoomTurns = 0;
+        }
+        if (condition == FIELD_CONDITION_2_WONDER_ROOM) {
+            battleCtx->wonderRoomTurns = 0;
         }
     }
 

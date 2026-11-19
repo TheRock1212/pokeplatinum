@@ -530,4 +530,5 @@ subscript_files = files(
     'subscript_comatose.s',
     'subscript_doesnt_affect_ally_ability.s',
     'subscript_try_clear_unnerve.s',
+    'subscript_wonder_room_end.s',
 )

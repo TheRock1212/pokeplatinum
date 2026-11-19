@@ -6857,6 +6857,12 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
     defenseStat = BattleMon_Get(battleCtx, defender, BATTLEMON_DEFENSE, NULL);
     spAttackStat = BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK, NULL);
     spDefenseStat = BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE, NULL);
+    if (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_WONDER_ROOM) {
+        // Wonder Room swaps the stats themselves, not the stat stages (Gen 5+)
+        u16 tmp = defenseStat;
+        defenseStat = spDefenseStat;
+        spDefenseStat = tmp;
+    }
     attackStage = BattleMon_Get(battleCtx, attacker, BATTLEMON_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;
     defenseStage = BattleMon_Get(battleCtx, defender, BATTLEMON_DEFENSE_STAGE, NULL) - DEFAULT_STAT_STAGE;
     spAttackStage = BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;

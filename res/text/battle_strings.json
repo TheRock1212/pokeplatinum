@@ -10517,6 +10517,22 @@
       "en_US": [
         "Snow continues to fall."
       ]
+    },
+    {
+      "id": "BattleStrings_Text_WonderRoomStart",
+      "en_US": [
+        "It created a bizarre area in which\n",
+        "the Defense and Sp. Def stats\f",
+        "are swapped!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_WonderRoomEnd",
+      "en_US": [
+        "Wonder Room wore off, and the\n",
+        "Defense and Sp. Def stats\f",
+        "returned to normal!"
+      ]
     }
   ]
 }

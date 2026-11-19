@@ -134,6 +134,7 @@
 // Second field condition mask (BattleContext.fieldConditions2Mask), as in hg-engine
 #define FIELD_CONDITION_2_NONE       0
 #define FIELD_CONDITION_2_MAGIC_ROOM (1 << 0)
+#define FIELD_CONDITION_2_WONDER_ROOM (1 << 1) // not in hg-engine: Defense and Sp. Def swapped in damage calc
 
 // ChangeExecutionOrderPriority (After You, Quash), same values as hg-engine
 #define EXECUTION_ORDER_NORMAL    0

@@ -72,6 +72,12 @@ COMMAND_ALIASES = {'AbilityPopUp': 'AbilityPopup'}
 # Messaggi che hg-engine non ha, usati dal C/script scritti a mano (accodati dopo quelli di hg-engine).
 EXTRA_MESSAGES = {
     'BattleStrings_Text_SnowContinuesToFall': ['Snow continues to fall.'],
+    'BattleStrings_Text_WonderRoomStart': ['It created a bizarre area in which\n', 'the Defense and Sp. Def stats\f', 'are swapped!'],
+    'BattleStrings_Text_WonderRoomEnd': ['Wonder Room wore off, and the\n', 'Defense and Sp. Def stats\f', 'returned to normal!'],
+}
+# Subscript scritti a mano che hg-engine non ha, accodati dopo i suoi (costante -> file).
+EXTRA_SUBS = {
+    'BATTLE_SUBSCRIPT_WONDER_ROOM_END': 'subscript_wonder_room_end',
 }
 # Puntatori di effetti secondari che hg-engine non ha (gestiti in C là), accodati dopo i suoi.
 EXTRA_PTRS = {
@@ -446,6 +452,9 @@ def main():
         else:
             write(path, f'{PLACEHOLDER}port_battle_scripts.py ({reasons[i]})\n#include "macros/btlcmd.inc"\n\n_000:\n    End\n')
             log['subscript_placeholder'].append(f'{HG_SUB_NAME[i]}: {reasons[i]}')
+    for const, name in EXTRA_SUBS.items():
+        order.append(name)
+        consts.append(const)
     for f in glob.glob(f'{PTB}/subscripts/subscript_*.s'):       # file generati da esecuzioni precedenti e non più usati
         if os.path.basename(f)[:-2] not in order and is_placeholder(f):
             os.remove(f)

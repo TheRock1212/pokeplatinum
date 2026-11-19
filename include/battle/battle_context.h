@@ -327,7 +327,7 @@ struct BattleContext {
     u8 terrain;
     u8 terrainTurns;
     u8 battlerType3[MAX_BATTLERS]; // expansion: type added by Trick-or-Treat/Forest's Curse, or TYPE3_NONE
-    u8 paddingExpansion;
+    u8 wonderRoomTurns;
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

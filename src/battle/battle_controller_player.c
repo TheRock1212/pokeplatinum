@@ -914,6 +914,7 @@ enum FieldCondCheckState {
     FIELD_COND_CHECK_STATE_DEEP_FOG,
     FIELD_COND_CHECK_STATE_GRAVITY,
     FIELD_COND_CHECK_STATE_MAGIC_ROOM,
+    FIELD_COND_CHECK_STATE_WONDER_ROOM,
     FIELD_COND_CHECK_STATE_ION_DELUGE,
     FIELD_COND_CHECK_STATE_TERRAIN,
 
@@ -1291,6 +1292,17 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
                 && battleCtx->magicRoomTurns
                 && --battleCtx->magicRoomTurns == 0) {
                 PrepareSubroutineSequence(battleCtx, subscript_magic_room_end);
+                state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->fieldConditionCheckState++;
+            break;
+
+        case FIELD_COND_CHECK_STATE_WONDER_ROOM:
+            if ((battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_WONDER_ROOM)
+                && battleCtx->wonderRoomTurns
+                && --battleCtx->wonderRoomTurns == 0) {
+                PrepareSubroutineSequence(battleCtx, subscript_wonder_room_end);
                 state = STATE_BREAK_OUT;
             }
 
