@@ -8449,3 +8449,6 @@ int Move_CalcVariableType(BattleSystem *battleSys, BattleContext *battleCtx, Pok
 
     return type;
 }
+
+// HGSS functions for hg-engine's battle engine that wrap static functions of this file (generated)
+#include "hg_shims/battle_lib.inc"

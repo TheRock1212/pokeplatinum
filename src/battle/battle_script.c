@@ -12835,3 +12835,6 @@ static void BattleAI_SetHeldItem(BattleContext *battleCtx, u8 battler, u16 item)
 {
     battleCtx->aiContext.battlerHeldItems[battler] = item;
 }
+
+// HGSS functions for hg-engine's battle engine that wrap static functions of this file (generated)
+#include "hg_shims/battle_script.inc"

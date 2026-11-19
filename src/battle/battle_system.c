@@ -2549,3 +2549,6 @@ BOOL BattleSystem_ShowAbilityPopup(BattleSystem *battleSys, int battler, int abi
 
     return FALSE;
 }
+
+// HGSS functions for hg-engine's battle engine that wrap static functions of this file (generated)
+#include "hg_shims/battle_system.inc"

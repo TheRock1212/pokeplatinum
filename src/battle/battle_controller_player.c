@@ -5016,3 +5016,6 @@ static void BattleSystem_RecordCommand(BattleSystem *battleSys, BattleContext *b
         }
     }
 }
+
+// HGSS functions for hg-engine's battle engine that wrap static functions of this file (generated)
+#include "hg_shims/battle_controller_player.inc"
