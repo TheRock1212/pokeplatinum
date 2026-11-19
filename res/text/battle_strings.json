@@ -10513,13 +10513,7 @@
       ]
     },
     {
-      "id": "BattleStrings_Text_SnowContinuesToFall",
-      "en_US": [
-        "Snow continues to fall."
-      ]
-    },
-    {
-      "id": "BattleStrings_Text_WonderRoomStart",
+      "id": "BattleStrings_Text_HgEngine1801",
       "en_US": [
         "It created a bizarre area in which\n",
         "the Defense and Sp. Def stats\f",
@@ -10527,11 +10521,17 @@
       ]
     },
     {
-      "id": "BattleStrings_Text_WonderRoomEnd",
+      "id": "BattleStrings_Text_HgEngine1802",
       "en_US": [
         "Wonder Room wore off, and the\n",
         "Defense and Sp. Def stats\f",
         "returned to normal!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_SnowContinuesToFall",
+      "en_US": [
+        "Snow continues to fall."
       ]
     }
   ]

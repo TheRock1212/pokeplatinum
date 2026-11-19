@@ -531,4 +531,8 @@ subscript_files = files(
     'subscript_doesnt_affect_ally_ability.s',
     'subscript_try_clear_unnerve.s',
     'subscript_wonder_room_end.s',
+    'subscript_floral_healing.s',
+    'subscript_purify.s',
+    'subscript_no_retreat.s',
+    'subscript_aromatic_mist.s',
 )

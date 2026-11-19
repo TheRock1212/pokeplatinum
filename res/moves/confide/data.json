@@ -13,7 +13,7 @@
     "accuracy": 0,
     "pp": 20,
     "effect": {
-        "type": "BATTLE_EFFECT_HIT",
+        "type": "BATTLE_EFFECT_SP_ATK_DOWN",
         "chance": 100
     },
     "range": "RANGE_SINGLE_TARGET",

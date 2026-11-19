@@ -13,7 +13,7 @@
     "accuracy": 0,
     "pp": 20,
     "effect": {
-        "type": "BATTLE_EFFECT_HIT",
+        "type": "BATTLE_EFFECT_PURIFY",
         "chance": 0
     },
     "range": "RANGE_SINGLE_TARGET",

@@ -72,12 +72,9 @@ COMMAND_ALIASES = {'AbilityPopUp': 'AbilityPopup'}
 # Messaggi che hg-engine non ha, usati dal C/script scritti a mano (accodati dopo quelli di hg-engine).
 EXTRA_MESSAGES = {
     'BattleStrings_Text_SnowContinuesToFall': ['Snow continues to fall.'],
-    'BattleStrings_Text_WonderRoomStart': ['It created a bizarre area in which\n', 'the Defense and Sp. Def stats\f', 'are swapped!'],
-    'BattleStrings_Text_WonderRoomEnd': ['Wonder Room wore off, and the\n', 'Defense and Sp. Def stats\f', 'returned to normal!'],
 }
 # Subscript scritti a mano che hg-engine non ha, accodati dopo i suoi (costante -> file).
 EXTRA_SUBS = {
-    'BATTLE_SUBSCRIPT_WONDER_ROOM_END': 'subscript_wonder_room_end',
 }
 # Puntatori di effetti secondari che hg-engine non ha (gestiti in C là), accodati dopo i suoi.
 EXTRA_PTRS = {
