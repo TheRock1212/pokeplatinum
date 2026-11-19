@@ -113,7 +113,7 @@ void BattleSystem_InitBattleMon(BattleSystem *battleSys, BattleContext *battleCt
     battleCtx->battleMons[battler].pressureAnnounced = FALSE;
     battleCtx->battleMons[battler].type1 = Pokemon_GetValue(mon, MON_DATA_TYPE_1, NULL);
     battleCtx->battleMons[battler].type2 = Pokemon_GetValue(mon, MON_DATA_TYPE_2, NULL);
-    battleCtx->battlerType3[battler] = TYPE3_NONE;
+    battleCtx->battleMons[battler].type3 = TYPE3_NONE;
     battleCtx->battleMons[battler].gender = Pokemon_GetGender(mon);
     battleCtx->battleMons[battler].isShiny = Pokemon_IsShiny(mon);
 
@@ -1399,11 +1399,11 @@ u8 BattleSystem_CompareBattlerSpeed(BattleSystem *battleSys, BattleContext *batt
         battler2Priority = MOVE_DATA(battler2Move).priority;
 
         // expansion: Grassy Glide has +1 priority on Grassy Terrain for a grounded user
-        if (battler1Move == MOVE_GRASSY_GLIDE && battleCtx->terrain == GRASSY_TERRAIN && Battler_IsGrounded(battleCtx, battler1)) {
+        if (battler1Move == MOVE_GRASSY_GLIDE && battleCtx->terrainOverlay.type == GRASSY_TERRAIN && Battler_IsGrounded(battleCtx, battler1)) {
             battler1Priority++;
         }
 
-        if (battler2Move == MOVE_GRASSY_GLIDE && battleCtx->terrain == GRASSY_TERRAIN && Battler_IsGrounded(battleCtx, battler2)) {
+        if (battler2Move == MOVE_GRASSY_GLIDE && battleCtx->terrainOverlay.type == GRASSY_TERRAIN && Battler_IsGrounded(battleCtx, battler2)) {
             battler2Priority++;
         }
     }
@@ -2112,6 +2112,8 @@ void BattleSystem_UpdateAfterSwitch(BattleSystem *battleSys, BattleContext *batt
     for (i = 0; i < sizeof(MoveEffectsData); i++) {
         addr[i] = 0;
     }
+    battleCtx->moveConditionsFlags[battler].wideOpen = FALSE;
+    battleCtx->moveConditionsFlags[battler].throatChopTimer = 0;
 
     // Update the move effects for Baton Pass, if applicable
     if (battleCtx->battleStatusMask & SYSCTL_BATON_PASS) {
@@ -2196,6 +2198,8 @@ void BattleSystem_CleanupFaintedMon(BattleSystem *battleSys, BattleContext *batt
     for (i = 0; i < sizeof(MoveEffectsData); i++) {
         addr[i] = 0;
     }
+    battleCtx->moveConditionsFlags[battler].wideOpen = FALSE;
+    battleCtx->moveConditionsFlags[battler].throatChopTimer = 0;
 
     addr = (u8 *)&battleCtx->turnFlags[battler];
     for (i = 0; i < sizeof(struct TurnFlags); i++) {
@@ -2309,7 +2313,7 @@ int BattleSystem_CheckInvalidMoves(BattleSystem *battleSys, BattleContext *battl
             invalidMoves |= FlagIndex(i);
         }
 
-        if (battleCtx->battleMons[battler].moveEffectsData.throatChopTurns
+        if (battleCtx->moveConditionsFlags[battler].throatChopTimer
             && (opMask & CHECK_INVALID_THROAT_CHOP)
             && Move_IsSoundBased(battleCtx->battleMons[battler].moves[i])) {
             invalidMoves |= FlagIndex(i);
@@ -2673,9 +2677,9 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
                 }
 
                 // expansion: third type (Trick-or-Treat, Forest's Curse)
-                if (sTypeMatchupMultipliers[chartEntry][1] == battleCtx->battlerType3[defender]
-                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != battleCtx->battlerType3[defender]
-                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL) != battleCtx->battlerType3[defender]
+                if (sTypeMatchupMultipliers[chartEntry][1] == battleCtx->battleMons[defender].type3
+                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != battleCtx->battleMons[defender].type3
+                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL) != battleCtx->battleMons[defender].type3
                     && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
                     damage = ApplyTypeMultiplier(battleCtx, attacker, sTypeMatchupMultipliers[chartEntry][2], damage, movePower, moveStatusMask);
 
@@ -5432,7 +5436,7 @@ u16 Battler_HeldItem(BattleContext *battleCtx, int battler)
         return ITEM_NONE;
     }
 
-    if (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_MAGIC_ROOM) {
+    if (battleCtx->fieldConditions2 & FIELD_CONDITION_2_MAGIC_ROOM) {
         return ITEM_NONE;
     }
 
@@ -5527,7 +5531,7 @@ s32 Battler_HeldItemPower(BattleContext *battleCtx, int battler, enum HeldItemPo
         break;
 
     case ITEM_POWER_CHECK_EMBARGO:
-        if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_MAGIC_ROOM)) {
+        if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2 & FIELD_CONDITION_2_MAGIC_ROOM)) {
             return 0;
         }
 
@@ -5558,7 +5562,7 @@ s32 Battler_ItemPluckEffect(BattleContext *battleCtx, int battler)
 
 s32 Battler_ItemFlingEffect(BattleContext *battleCtx, int battler)
 {
-    if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_MAGIC_ROOM)) {
+    if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2 & FIELD_CONDITION_2_MAGIC_ROOM)) {
         return FLING_EFFECT_NONE;
     }
 
@@ -5567,7 +5571,7 @@ s32 Battler_ItemFlingEffect(BattleContext *battleCtx, int battler)
 
 s32 Battler_ItemFlingPower(BattleContext *battleCtx, int battler)
 {
-    if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_MAGIC_ROOM)) {
+    if (battleCtx->battleMons[battler].moveEffectsData.embargoTurns || (battleCtx->fieldConditions2 & FIELD_CONDITION_2_MAGIC_ROOM)) {
         return 0;
     }
 
@@ -6698,7 +6702,7 @@ static u16 Expansion_TerrainMovePower(BattleContext *battleCtx, int move, u16 po
     BOOL attackerGrounded = Battler_IsGrounded(battleCtx, attacker);
     BOOL defenderGrounded = Battler_IsGrounded(battleCtx, defender);
 
-    switch (battleCtx->terrain) {
+    switch (battleCtx->terrainOverlay.type) {
     case GRASSY_TERRAIN:
         if (attackerGrounded && moveType == TYPE_GRASS) {
             power = power * 13 / 10;
@@ -6744,7 +6748,7 @@ static u16 Expansion_TerrainMovePower(BattleContext *battleCtx, int move, u16 po
         break;
     }
 
-    if (battleCtx->terrain != TERRAIN_NONE && attackerGrounded && move == MOVE_TERRAIN_PULSE) {
+    if (battleCtx->terrainOverlay.type != TERRAIN_NONE && attackerGrounded && move == MOVE_TERRAIN_PULSE) {
         power *= 2;
     }
 
@@ -6857,7 +6861,7 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
     defenseStat = BattleMon_Get(battleCtx, defender, BATTLEMON_DEFENSE, NULL);
     spAttackStat = BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK, NULL);
     spDefenseStat = BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE, NULL);
-    if (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_WONDER_ROOM) {
+    if (battleCtx->fieldConditions2 & FIELD_CONDITION_2_WONDER_ROOM) {
         // Wonder Room swaps the stats themselves, not the stat stages (Gen 5+)
         u16 tmp = defenseStat;
         defenseStat = spDefenseStat;
@@ -7311,7 +7315,7 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
         damage = damage * 15 / 10;
     }
 
-    if (battleCtx->battleMons[defender].moveEffectsData.glaiveRush) {
+    if (battleCtx->moveConditionsFlags[defender].wideOpen) {
         return (damage + 2) * 2;
     }
 

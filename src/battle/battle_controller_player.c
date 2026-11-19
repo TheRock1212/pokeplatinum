@@ -186,7 +186,7 @@ void *BattleContext_New(BattleSystem *battleSys)
     BattleContext_InitCounters(battleSys, battleContext);
     BattleControllerPlayer_InitAI(battleSys, battleContext);
 
-    MoveTable_Load(&battleContext->aiContext.moveTable);
+    MoveTable_Load(battleContext->moveTable);
     battleContext->aiContext.itemTable = ItemTable_Load(HEAP_ID_BATTLE);
 
     return battleContext;
@@ -1288,9 +1288,9 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
             break;
 
         case FIELD_COND_CHECK_STATE_MAGIC_ROOM:
-            if ((battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_MAGIC_ROOM)
-                && battleCtx->magicRoomTurns
-                && --battleCtx->magicRoomTurns == 0) {
+            if ((battleCtx->fieldConditions2 & FIELD_CONDITION_2_MAGIC_ROOM)
+                && battleCtx->magicRoomCounter
+                && --battleCtx->magicRoomCounter == 0) {
                 PrepareSubroutineSequence(battleCtx, subscript_magic_room_end);
                 state = STATE_BREAK_OUT;
             }
@@ -1299,9 +1299,9 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
             break;
 
         case FIELD_COND_CHECK_STATE_WONDER_ROOM:
-            if ((battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_WONDER_ROOM)
-                && battleCtx->wonderRoomTurns
-                && --battleCtx->wonderRoomTurns == 0) {
+            if ((battleCtx->fieldConditions2 & FIELD_CONDITION_2_WONDER_ROOM)
+                && battleCtx->wonderRoomCounter
+                && --battleCtx->wonderRoomCounter == 0) {
                 PrepareSubroutineSequence(battleCtx, subscript_wonder_room_end);
                 state = STATE_BREAK_OUT;
             }
@@ -1315,9 +1315,9 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
             break;
 
         case FIELD_COND_CHECK_STATE_TERRAIN:
-            if (battleCtx->terrain != TERRAIN_NONE
-                && battleCtx->terrainTurns
-                && --battleCtx->terrainTurns == 0) {
+            if (battleCtx->terrainOverlay.type != TERRAIN_NONE
+                && battleCtx->terrainOverlay.numberOfTurnsLeft
+                && --battleCtx->terrainOverlay.numberOfTurnsLeft == 0) {
                 PrepareSubroutineSequence(battleCtx, subscript_handle_terrain_end);
                 state = STATE_BREAK_OUT;
             }
@@ -1419,7 +1419,7 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
             break;
 
         case MON_COND_CHECK_STATE_GRASSY_TERRAIN:
-            if (battleCtx->terrain == GRASSY_TERRAIN
+            if (battleCtx->terrainOverlay.type == GRASSY_TERRAIN
                 && battleCtx->battleMons[battler].curHP
                 && battleCtx->battleMons[battler].curHP != battleCtx->battleMons[battler].maxHP
                 && battleCtx->battleMons[battler].moveEffectsData.healBlockTurns == 0
@@ -1737,8 +1737,8 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
             break;
 
         case MON_COND_CHECK_STATE_TAUNT:
-            if (battleCtx->battleMons[battler].moveEffectsData.throatChopTurns) {
-                battleCtx->battleMons[battler].moveEffectsData.throatChopTurns--;
+            if (battleCtx->moveConditionsFlags[battler].throatChopTimer) {
+                battleCtx->moveConditionsFlags[battler].throatChopTimer--;
             }
 
             if (battleCtx->battleMons[battler].moveEffectsData.tauntedTurns
@@ -2347,7 +2347,7 @@ static BOOL BattleControllerPlayer_DecrementPP(BattleSystem *battleSys, BattleCo
         if (battleCtx->moveTemp == MOVE_IMPRISON) {
             ppCost += BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS_THEIR_SIDE, battleCtx->attacker, ABILITY_PRESSURE);
         } else {
-            switch (battleCtx->aiContext.moveTable[battleCtx->moveTemp].range) {
+            switch (battleCtx->moveTable[battleCtx->moveTemp].range) {
             case RANGE_ALL_ADJACENT:
             case RANGE_FIELD:
                 // Number of mons on the field with Pressure
@@ -2524,7 +2524,7 @@ enum CheckStatusAction {
  */
 static BOOL BattleControllerPlayer_CheckStatusDisruption(BattleSystem *battleSys, BattleContext *battleCtx)
 {
-    int moveEffect = battleCtx->aiContext.moveTable[battleCtx->moveCur].effect;
+    int moveEffect = battleCtx->moveTable[battleCtx->moveCur].effect;
     int result = CHECK_STATUS_LOOP_BACK;
 
     do {
@@ -2664,7 +2664,7 @@ static BOOL BattleControllerPlayer_CheckStatusDisruption(BattleSystem *battleSys
 
         case CHECK_STATUS_STATE_TAUNT:
             if (ATTACKING_MON.moveEffectsData.tauntedTurns
-                && battleCtx->aiContext.moveTable[battleCtx->moveCur].power == 0) {
+                && battleCtx->moveTable[battleCtx->moveCur].power == 0) {
                 battleCtx->moveFailFlags[battleCtx->attacker].taunted = TRUE;
 
                 LOAD_SUBSEQ(subscript_move_fail_taunted);
@@ -2672,7 +2672,7 @@ static BOOL BattleControllerPlayer_CheckStatusDisruption(BattleSystem *battleSys
                 battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
 
                 result = CHECK_STATUS_DISRUPT_MOVE;
-            } else if (ATTACKING_MON.moveEffectsData.throatChopTurns
+            } else if (battleCtx->moveConditionsFlags[battleCtx->attacker].throatChopTimer
                 && Move_IsSoundBased(battleCtx->moveCur)) {
                 // expansion: Throat Chop, reusing the Taunt failure flag
                 battleCtx->moveFailFlags[battleCtx->attacker].taunted = TRUE;
@@ -3136,7 +3136,7 @@ static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys,
         && (MON_IS_LOCKED_ONTO(attacker, defender)
             || Battler_Ability(battleCtx, attacker) == ABILITY_NO_GUARD
             || Battler_Ability(battleCtx, defender) == ABILITY_NO_GUARD
-            || battleCtx->battleMons[defender].moveEffectsData.glaiveRush)) {
+            || battleCtx->moveConditionsFlags[defender].wideOpen)) {
         battleCtx->moveStatusFlags &= ~MOVE_STATUS_MISSED;
         return 0;
     }
@@ -3327,7 +3327,7 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
         battleCtx->beforeMoveCheckState = BEFORE_MOVE_START;
 
         // expansion: Psychic Terrain
-        if (battleCtx->terrain == PSYCHIC_TERRAIN
+        if (battleCtx->terrainOverlay.type == PSYCHIC_TERRAIN
             && MOVE_DATA(battleCtx->moveCur).priority > 0
             && battleCtx->defender != BATTLER_NONE
             && BattleSystem_GetBattlerSide(battleSys, battleCtx->defender) != BattleSystem_GetBattlerSide(battleSys, battleCtx->attacker)
@@ -3346,7 +3346,7 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
         battleCtx->battleStatusMask2 |= SYSCTL_MOVE_SUCCEEDED;
 
         if (battleCtx->moveCur == MOVE_TERRAIN_PULSE
-            && battleCtx->terrain != TERRAIN_NONE
+            && battleCtx->terrainOverlay.type != TERRAIN_NONE
             && Battler_IsGrounded(battleCtx, battleCtx->attacker)) {
             static const u8 sTerrainPulseTypes[] = {
                 [GRASSY_TERRAIN] = TYPE_GRASS,
@@ -3354,7 +3354,7 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
                 [ELECTRIC_TERRAIN] = TYPE_ELECTRIC,
                 [PSYCHIC_TERRAIN] = TYPE_PSYCHIC,
             };
-            battleCtx->moveType = sTerrainPulseTypes[battleCtx->terrain];
+            battleCtx->moveType = sTerrainPulseTypes[battleCtx->terrainOverlay.type];
         }
 
         if ((battleCtx->fieldConditionsMask & FIELD_CONDITION_ION_DELUGE)
@@ -4883,7 +4883,7 @@ static BOOL BattleControllerPlayer_TriggerAfterMoveHitEffects(BattleSystem *batt
             }
 
             if (battleCtx->moveCur != MOVE_GLAIVE_RUSH) {
-                ATTACKING_MON.moveEffectsData.glaiveRush = FALSE;
+                battleCtx->moveConditionsFlags[battleCtx->attacker].wideOpen = FALSE;
             }
 
             battleCtx->afterMoveHitCheckState++;

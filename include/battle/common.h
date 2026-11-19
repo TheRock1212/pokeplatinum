@@ -21,8 +21,8 @@
 #define FOLLOW_ME_USER(side) (battleCtx->sideConditions[side].followMeUser)
 #define FOLLOW_ME_MON(side)  (battleCtx->battleMons[FOLLOW_ME_USER(side)])
 
-#define CURRENT_MOVE_DATA (battleCtx->aiContext.moveTable[battleCtx->moveCur])
-#define MOVE_DATA(move)   (battleCtx->aiContext.moveTable[move])
+#define CURRENT_MOVE_DATA (battleCtx->moveTable[battleCtx->moveCur])
+#define MOVE_DATA(move)   (battleCtx->moveTable[move])
 
 #define LOAD_SUBSEQ(script) (BattleSystem_LoadScript(battleCtx, NARC_INDEX_BATTLE__SKILL__SUB_SEQ, script))
 

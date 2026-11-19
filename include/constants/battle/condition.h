@@ -131,7 +131,7 @@
 #define FIELD_CONDITION_SNOW       (FIELD_CONDITION_SNOW_TEMP | FIELD_CONDITION_SNOW_PERM)
 #define FIELD_CONDITION_ION_DELUGE (1 << 27) // lasts until the end of the turn
 
-// Second field condition mask (BattleContext.fieldConditions2Mask), as in hg-engine
+// Second field condition mask (BattleContext.fieldConditions2), as in hg-engine
 #define FIELD_CONDITION_2_NONE       0
 #define FIELD_CONDITION_2_MAGIC_ROOM (1 << 0)
 #define FIELD_CONDITION_2_WONDER_ROOM (1 << 1) // not in hg-engine: Defense and Sp. Def swapped in damage calc
@@ -141,8 +141,8 @@
 #define EXECUTION_ORDER_AFTER_YOU 1
 #define EXECUTION_ORDER_QUASH     2
 
-// BattleContext.battlerType3: no third type
-#define TYPE3_NONE 0xFF
+// BattleMon.type3: no third type
+#define TYPE3_NONE 18 // NUM_POKEMON_TYPES, hg-engine's TYPE_TYPELESS (BattleMon.type3 has 5 bits)
 
 // Terrains (BattleContext.terrain), same values as hg-engine's TerrainOverlayType
 #define TERRAIN_NONE     0
