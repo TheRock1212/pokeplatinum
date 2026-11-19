@@ -10,6 +10,7 @@ si traduce parola per parola. Lo script:
     e accodate a battle_particles.order;
   - rinumera i suoni per nome (SDAT di HGSS -> pl_sound_data.json);
   - toglie changepermanentbg (lo sfondo dei terreni lo cambia lo script di lotta);
+  - rinumera gli sfondi 59/60 di Wonder Room / Magic Room (vedi HG_ROOM_BGS);
   - lascia il segnaposto alle mosse che usano comandi o sfondi che Platinum non ha.
 Scrive solo anim.s ancora segnaposto ("@ PLACEHOLDER") o già generati ("@ PORTED"): per tenere
 una modifica a mano basta togliere la prima riga. Rieseguibile. Uso: python3 -I port_move_anims.py
@@ -29,7 +30,11 @@ PARTICLES = f'{PP}/res/graphics/battle/particles'
 VANILLA_PARTICLES = 485       # file vanilla di battle_particles.order (0-484)
 HG_FIRST_NEW_PARTICLE = 486
 HG_ONLY_PARTICLE = 31         # file di HGSS che Platinum non ha
-MAX_PT_ANIM_BG = 57           # sBgNarcIndices di battle_anim_system.c: sfondi 0-57
+MAX_PT_ANIM_BG = 57           # sBgNarcIndices di battle_anim_system.c: sfondi vanilla 0-57
+# Wonder Room / Magic Room in hg-engine usano gli sfondi 59/60, che hg-engine aggiunge alla tabella di HGSS
+# (data/BackgroundGfx.c: stanza di Trick Room con le palette rawdata/battle_sprite/7_351/7_352). In Platinum
+# sono 58/59, la stanza di Trick Room (57) con le palette ricolorate da add_terrain_backgrounds.py.
+HG_ROOM_BGS = {59: 58, 60: 59}
 MAX_PT_ANIM_CMD = 0x54
 
 log = collections.defaultdict(list)
@@ -196,7 +201,10 @@ def remap(name, args):
     if name in SOUND_MACROS:
         args[0] = sound(args[0])
     if name in ('changebg', 'resetbg', 'changemonbg', 'resetmonbg'):
-        if int(args[0], 0) > MAX_PT_ANIM_BG:
+        bg = int(args[0], 0)
+        if bg in HG_ROOM_BGS:
+            args[0] = str(HG_ROOM_BGS[bg])
+        elif bg > MAX_PT_ANIM_BG:
             raise Unsupported(f'sfondo di animazione {args[0]}')
     return args
 

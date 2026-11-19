@@ -222,6 +222,8 @@ u16 *BattleSystem_GetBgPaletteSnapshot(BattleSystem *battleSys);
 // pl_batt_bg.narc by tools/expansion/add_terrain_backgrounds.py: tiles at
 // BATTLE_BG_NARC_TERRAIN_FIRST + 2 * (terrain - 1), palette right after
 #define BATTLE_BG_NARC_TERRAIN_FIRST 342
+// Wonder Room and Magic Room palettes (animation backgrounds 58 and 59), after the 4 terrains
+#define BATTLE_BG_NARC_ROOM_PALETTE_FIRST (BATTLE_BG_NARC_TERRAIN_FIRST + 8)
 
 void BattleSystem_SetTerrainBackground(BattleSystem *battleSys, int terrain);
 BOOL BattleSystem_ShowAbilityPopup(BattleSystem *battleSys, int battler, int ability, int partySlot);
