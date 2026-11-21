@@ -10613,6 +10613,69 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1815",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} became weaker\n",
+        "to fire!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1816",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} became weaker\n",
+        "to fire!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1817",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} became weaker\n",
+        "to fire!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1818",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s moves have\n",
+        "been electrified!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1819",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s moves have\n",
+        "been electrified!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1820",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s moves have\n",
+        "been electrified!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1821",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} can no longer escape\n",
+        "because of Octolock!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1822",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} can no longer escape\n",
+        "because of Octolock!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1823",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} can no longer escape\n",
+        "because of Octolock!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

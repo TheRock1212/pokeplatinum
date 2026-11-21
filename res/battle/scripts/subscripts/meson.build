@@ -544,4 +544,9 @@ subscript_files = files(
     'subscript_topsy_turvy.s',
     'subscript_reflect_type.s',
     'subscript_corrosive_gas.s',
+    'subscript_tar_shot.s',
+    'subscript_electrify.s',
+    'subscript_dragon_cheer.s',
+    'subscript_octolock.s',
+    'subscript_octolock_end_turn.s',
 )

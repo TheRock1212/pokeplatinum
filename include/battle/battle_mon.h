@@ -56,7 +56,13 @@ typedef struct MoveEffectsData {
     // Expansion (ported from hg-engine)
     u8 throatChopTurns; // sound moves fail while nonzero
     u8 glaiveRush; // moves against this battler always hit and deal double damage
-    u16 paddingExpansion;
+    u8 tarShot : 1; // Fire moves are twice as effective
+    u8 electrified : 1; // its moves are Electric type for the rest of the turn
+    u8 dragonCheer : 1; // critical-hit stage +1 (+2 for Dragon types)
+    u8 octolocked : 1; // trapped, Def and Sp. Def -1 at the end of each turn
+    u8 octolockedBy : 2; // battler that used Octolock
+    u8 paddingFlags : 2;
+    u8 paddingExpansion;
 } MoveEffectsData;
 
 typedef struct BattleMon {

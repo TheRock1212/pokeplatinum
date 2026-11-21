@@ -256,6 +256,7 @@ ScriptCommand(BTLCMD_REDUCEWEIGHT,                  BtlCmd_ReduceWeight)
 ScriptCommand(BTLCMD_TRYAURORAVEIL,                 BtlCmd_TryAuroraVeil)
 ScriptCommand(BTLCMD_CHANGEEXECUTIONORDERPRIORITY,  BtlCmd_ChangeExecutionOrderPriority)
 ScriptCommand(BTLCMD_ABILITYPOPUPFORBUFFEREDMESSAGE, BtlCmd_AbilityPopupForBufferedMessage)
+ScriptCommand(BTLCMD_GOTOIFMOVECONDITIONFLAGSET,   BtlCmd_GoToIfMoveConditionFlagSet)
 
 // clang-format on
 

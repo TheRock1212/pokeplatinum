@@ -1311,6 +1311,11 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
 
         case FIELD_COND_CHECK_STATE_ION_DELUGE:
             battleCtx->fieldConditionsMask &= ~FIELD_CONDITION_ION_DELUGE;
+
+            // Electrify only lasts for the turn
+            for (int i = 0; i < MAX_BATTLERS; i++) {
+                battleCtx->battleMons[i].moveEffectsData.electrified = FALSE;
+            }
             battleCtx->fieldConditionCheckState++;
             break;
 
@@ -1357,6 +1362,7 @@ enum MonCondCheckState {
     MON_COND_CHECK_STATE_NIGHTMARE,
     MON_COND_CHECK_STATE_CURSE,
     MON_COND_CHECK_STATE_BIND,
+    MON_COND_CHECK_STATE_OCTOLOCK,
     MON_COND_CHECK_STATE_BAD_DREAMS,
     MON_COND_CHECK_STATE_UPROAR,
     MON_COND_CHECK_STATE_THRASH,
@@ -1576,6 +1582,21 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
 
                 battleCtx->msgMoveTemp = battleCtx->battleMons[battler].moveEffectsData.bindingMove;
                 battleCtx->msgBattlerTemp = battler;
+                battleCtx->commandNext = battleCtx->command;
+                battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+
+                state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_OCTOLOCK:
+            if (battleCtx->battleMons[battler].moveEffectsData.octolocked && battleCtx->battleMons[battler].curHP) {
+                battleCtx->msgBattlerTemp = battler;
+                // the stat drops come from the Octolock user (Mist, Clear Body...)
+                battleCtx->attacker = battleCtx->battleMons[battler].moveEffectsData.octolockedBy;
+                LOAD_SUBSEQ(subscript_octolock_end_turn);
                 battleCtx->commandNext = battleCtx->command;
                 battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
 
@@ -3360,6 +3381,11 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
         if ((battleCtx->fieldConditionsMask & FIELD_CONDITION_ION_DELUGE)
             && battleCtx->moveType == TYPE_NORMAL
             && CURRENT_MOVE_DATA.type == TYPE_NORMAL) {
+            battleCtx->moveType = TYPE_ELECTRIC;
+        }
+
+        // Electrify overrides every other type change
+        if (ATTACKING_MON.moveEffectsData.electrified) {
             battleCtx->moveType = TYPE_ELECTRIC;
         }
 

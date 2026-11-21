@@ -1268,6 +1268,13 @@
     .long \battler
     .endm
 
+    .macro GoToIfMoveConditionFlagSet move, battler, jump
+    .long BTLCMD_GOTOIFMOVECONDITIONFLAGSET
+    .long \move
+    .long \battler
+    .long (\jump-.) / 4 - 1
+    .endm
+
     .macro TryStickyWeb jump
     .long BTLCMD_TRYSTICKYWEB
     .long (\jump-.) / 4 - 1

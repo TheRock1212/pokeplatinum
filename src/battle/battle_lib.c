@@ -2097,6 +2097,12 @@ void BattleSystem_UpdateAfterSwitch(BattleSystem *battleSys, BattleContext *batt
 
     // Clear the effects of Attract and Bind sourced from the replaced battler
     for (i = 0; i < maxBattlers; i++) {
+        // Expansion: Octolock ends when its user leaves the field
+        if (battleCtx->battleMons[i].moveEffectsData.octolocked
+            && battleCtx->battleMons[i].moveEffectsData.octolockedBy == battler) {
+            battleCtx->battleMons[i].moveEffectsData.octolocked = FALSE;
+        }
+
         if (battleCtx->battleMons[i].statusVolatile & (FlagIndex(battler) << VOLATILE_CONDITION_ATTRACT_SHIFT)) {
             battleCtx->battleMons[i].statusVolatile &= FLAG_NEGATE(FlagIndex(battler) << VOLATILE_CONDITION_ATTRACT_SHIFT);
         }
@@ -2177,6 +2183,12 @@ void BattleSystem_CleanupFaintedMon(BattleSystem *battleSys, BattleContext *batt
 
     // Negate Mean Look, Attract, and Bind flags
     for (i = 0; i < maxBattlers; i++) {
+        // Expansion: Octolock ends when its user leaves the field
+        if (battleCtx->battleMons[i].moveEffectsData.octolocked
+            && battleCtx->battleMons[i].moveEffectsData.octolockedBy == battler) {
+            battleCtx->battleMons[i].moveEffectsData.octolocked = FALSE;
+        }
+
         if ((battleCtx->battleMons[i].statusVolatile & VOLATILE_CONDITION_MEAN_LOOK)
             && battleCtx->battleMons[i].moveEffectsData.meanLookTarget == battler) {
             battleCtx->battleMons[i].statusVolatile &= ~VOLATILE_CONDITION_MEAN_LOOK;
@@ -2686,6 +2698,14 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
             }
 
             chartEntry++;
+        }
+
+        // Expansion: Tar Shot makes Fire moves count one more super effective type
+        if (moveType == TYPE_FIRE
+            && battleCtx->battleMons[defender].moveEffectsData.tarShot
+            && (*moveStatusMask & MOVE_STATUS_INEFFECTIVE) == FALSE) {
+            damage = ApplyTypeMultiplier(battleCtx, attacker, TYPE_MULTI_SUPER_EFF, damage, movePower, moveStatusMask);
+            totalMul *= 2;
         }
     }
 
@@ -3234,7 +3254,8 @@ BOOL Battler_IsTrappedMsg(BattleSystem *battleSys, BattleContext *battleCtx, int
 
     if (itemEffect == HOLD_EFFECT_FLEE
         || (battleType & BATTLE_TYPE_NO_EXPERIENCE)
-        || Battler_Ability(battleCtx, battler) == ABILITY_RUN_AWAY) {
+        || Battler_Ability(battleCtx, battler) == ABILITY_RUN_AWAY
+        || MON_HAS_TYPE(battler, TYPE_GHOST)) { // Expansion (Gen 6+): Ghost types can always flee
         return FALSE;
     }
 
@@ -3296,7 +3317,8 @@ BOOL Battler_IsTrappedMsg(BattleSystem *battleSys, BattleContext *battleCtx, int
     }
 
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
-        || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)) {
+        || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
+        || battleCtx->battleMons[battler].moveEffectsData.octolocked) {
         if (msgOut == NULL) {
             return TRUE;
         }
@@ -5597,12 +5619,15 @@ BOOL Battler_IsTrapped(BattleSystem *battleSys, BattleContext *battleCtx, int ba
 {
     int result = FALSE;
 
-    if (Battler_HeldItemEffect(battleCtx, battler) == HOLD_EFFECT_SWITCH) {
+    // Expansion (Gen 6+): Ghost types can always switch out
+    if (Battler_HeldItemEffect(battleCtx, battler) == HOLD_EFFECT_SWITCH
+        || MON_HAS_TYPE(battler, TYPE_GHOST)) {
         return FALSE;
     }
 
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
-        || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)) {
+        || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
+        || battleCtx->battleMons[battler].moveEffectsData.octolocked) {
         result = TRUE;
     }
 
@@ -7364,6 +7389,7 @@ int BattleSystem_CalcCriticalMulti(BattleSystem *battleSys, BattleContext *battl
         + (itemEffect == HOLD_EFFECT_CRITRATE_UP)
         + criticalStage
         + (attackerAbility == ABILITY_SUPER_LUCK)
+        + (battleCtx->battleMons[attacker].moveEffectsData.dragonCheer ? (MON_HAS_TYPE(attacker, TYPE_DRAGON) ? 2 : 1) : 0)
         + (2 * (itemEffect == HOLD_EFFECT_CHANSEY_CRITRATE_UP && attackerSpecies == SPECIES_CHANSEY))
         + (2 * (itemEffect == HOLD_EFFECT_FARFETCHD_CRITRATE_UP && attackerSpecies == SPECIES_FARFETCHD));
 

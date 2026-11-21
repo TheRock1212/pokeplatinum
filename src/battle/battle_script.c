@@ -334,6 +334,7 @@ static BOOL BtlCmd_ReduceWeight(BattleSystem *battleSys, BattleContext *battleCt
 static BOOL BtlCmd_TryAuroraVeil(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_ChangeExecutionOrderPriority(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_AbilityPopupForBufferedMessage(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_GoToIfMoveConditionFlagSet(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -9655,6 +9656,62 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
             battleCtx->battleMons[battler].moveEffectsData.throatChopTurns = 2;
         }
         break;
+
+    case MOVE_TAR_SHOT:
+        battleCtx->battleMons[battler].moveEffectsData.tarShot = TRUE;
+        break;
+
+    case MOVE_ELECTRIFY:
+        battleCtx->battleMons[battler].moveEffectsData.electrified = TRUE;
+        break;
+
+    case MOVE_DRAGON_CHEER:
+        battleCtx->battleMons[battler].moveEffectsData.dragonCheer = TRUE;
+        break;
+
+    case MOVE_OCTOLOCK:
+        battleCtx->battleMons[battler].moveEffectsData.octolocked = TRUE;
+        battleCtx->battleMons[battler].moveEffectsData.octolockedBy = battleCtx->attacker;
+        break;
+    }
+
+    return FALSE;
+}
+
+/**
+ * @brief Jump if the given move's condition is active on a battler (hg-engine command).
+ *
+ * Inputs:
+ * 1. The move whose condition to check (Tar Shot, Dragon Cheer, Octolock)
+ * 2. The battler to check
+ * 3. Jump distance if the condition is active
+ */
+static BOOL BtlCmd_GoToIfMoveConditionFlagSet(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int move = BattleScript_Read(battleCtx);
+    int inBattler = BattleScript_Read(battleCtx);
+    int jump = BattleScript_Read(battleCtx);
+    int battler = BattleScript_Battler(battleSys, battleCtx, inBattler);
+    MoveEffectsData *data = &battleCtx->battleMons[battler].moveEffectsData;
+    BOOL set = FALSE;
+
+    switch (move) {
+    case MOVE_TAR_SHOT:
+        set = data->tarShot;
+        break;
+
+    case MOVE_DRAGON_CHEER:
+        set = data->dragonCheer;
+        break;
+
+    case MOVE_OCTOLOCK:
+        set = data->octolocked;
+        break;
+    }
+
+    if (set) {
+        BattleScript_Iter(battleCtx, jump);
     }
 
     return FALSE;

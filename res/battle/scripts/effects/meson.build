@@ -421,5 +421,9 @@ effect_script_files = files(
     'effect_script_0419.s',
     'effect_script_0420.s',
     'effect_script_0421.s',
-    'effect_script_0422.s'
+    'effect_script_0422.s',
+    'effect_script_0423.s',
+    'effect_script_0424.s',
+    'effect_script_0425.s',
+    'effect_script_0426.s'
 )
