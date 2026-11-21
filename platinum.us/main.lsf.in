@@ -700,14 +700,6 @@ Overlay battle
 	Object src/battle/stop_recording_task_data.c
 }
 
-# hg-engine's battle engine (lib/hg_engine) and what it needs from Platinum; loaded with the battle overlay
-Overlay hg_battle
-{
-	After battle
-	Object src/battle/hg_engine_shims.c
-	Library libhgengine.a
-}
-
 Overlay overlay17
 {
 	After battle_anim

@@ -42,7 +42,7 @@ typedef struct AIContext {
 
     u8 selectedTarget[MAX_BATTLERS];
 
-    MoveTable moveTableVanilla[468]; // unused: the move table is BattleContext.moveTable (hg-engine layout)
+    MoveTable moveTable[MAX_MOVES];
     ItemData *itemTable;
 
     u16 padding1DD0[4]; // unused

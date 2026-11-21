@@ -459,7 +459,7 @@ static u8 TrainerAI_MainDoubles(BattleSystem *battleSys, BattleContext *battleCt
     move = battleCtx->battleMons[AI_CONTEXT.attacker].moves[moveSlot];
 
     // Override targets as needed
-    if (battleCtx->moveTable[move].range == RANGE_USER_OR_ALLY
+    if (AI_CONTEXT.moveTable[move].range == RANGE_USER_OR_ALLY
         && BattleSystem_GetBattlerSide(battleSys, AI_CONTEXT.selectedTarget[AI_CONTEXT.attacker]) == 0) {
         AI_CONTEXT.selectedTarget[AI_CONTEXT.attacker] = AI_CONTEXT.attacker;
     }

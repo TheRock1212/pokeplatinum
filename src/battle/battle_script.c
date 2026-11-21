@@ -9586,7 +9586,7 @@ static BOOL BtlCmd_IsFieldCondition2On(BattleSystem *battleSys, BattleContext *b
     u32 condition = BattleScript_Read(battleCtx);
     int jump = BattleScript_Read(battleCtx);
 
-    if (battleCtx->fieldConditions2 & condition) {
+    if (battleCtx->fieldConditions2Mask & condition) {
         BattleScript_Iter(battleCtx, jump);
     }
 
@@ -9608,22 +9608,22 @@ static BOOL BtlCmd_SetFieldCondition2(BattleSystem *battleSys, BattleContext *ba
     u32 condition = BattleScript_Read(battleCtx);
 
     if (opcode == OPCODE_FLAG_ON) {
-        battleCtx->fieldConditions2 |= condition;
+        battleCtx->fieldConditions2Mask |= condition;
 
         if (condition == FIELD_CONDITION_2_MAGIC_ROOM) {
-            battleCtx->magicRoomCounter = 5;
+            battleCtx->magicRoomTurns = 5;
         }
         if (condition == FIELD_CONDITION_2_WONDER_ROOM) {
-            battleCtx->wonderRoomCounter = 5;
+            battleCtx->wonderRoomTurns = 5;
         }
     } else if (opcode == OPCODE_FLAG_OFF) {
-        battleCtx->fieldConditions2 &= ~condition;
+        battleCtx->fieldConditions2Mask &= ~condition;
 
         if (condition == FIELD_CONDITION_2_MAGIC_ROOM) {
-            battleCtx->magicRoomCounter = 0;
+            battleCtx->magicRoomTurns = 0;
         }
         if (condition == FIELD_CONDITION_2_WONDER_ROOM) {
-            battleCtx->wonderRoomCounter = 0;
+            battleCtx->wonderRoomTurns = 0;
         }
     }
 
@@ -9646,13 +9646,13 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
 
     switch (move) {
     case MOVE_GLAIVE_RUSH:
-        battleCtx->moveConditionsFlags[battler].wideOpen = TRUE;
+        battleCtx->battleMons[battler].moveEffectsData.glaiveRush = TRUE;
         break;
 
     case MOVE_THROAT_CHOP:
         // the timer is not reset by a second Throat Chop
-        if (battleCtx->moveConditionsFlags[battler].throatChopTimer == 0) {
-            battleCtx->moveConditionsFlags[battler].throatChopTimer = 2;
+        if (battleCtx->battleMons[battler].moveEffectsData.throatChopTurns == 0) {
+            battleCtx->battleMons[battler].moveEffectsData.throatChopTurns = 2;
         }
         break;
     }
@@ -9758,8 +9758,8 @@ static BOOL BtlCmd_UpdateTerrainOverlay(BattleSystem *battleSys, BattleContext *
     int terrain;
 
     if (endTerrain) {
-        battleCtx->terrainOverlay.type = TERRAIN_NONE;
-        battleCtx->terrainOverlay.numberOfTurnsLeft = 0;
+        battleCtx->terrain = TERRAIN_NONE;
+        battleCtx->terrainTurns = 0;
         return FALSE;
     }
 
@@ -9781,11 +9781,11 @@ static BOOL BtlCmd_UpdateTerrainOverlay(BattleSystem *battleSys, BattleContext *
         break;
     }
 
-    if (terrain == battleCtx->terrainOverlay.type) {
+    if (terrain == battleCtx->terrain) {
         BattleScript_Iter(battleCtx, jump);
     } else {
-        battleCtx->terrainOverlay.type = terrain;
-        battleCtx->terrainOverlay.numberOfTurnsLeft = 5;
+        battleCtx->terrain = terrain;
+        battleCtx->terrainTurns = 5;
     }
 
     return FALSE;
@@ -9804,7 +9804,7 @@ static BOOL BtlCmd_GotoIfTerrainOverlayIsType(BattleSystem *battleSys, BattleCon
     int terrain = BattleScript_Read(battleCtx);
     int jump = BattleScript_Read(battleCtx);
 
-    if (battleCtx->terrainOverlay.type == terrain) {
+    if (battleCtx->terrain == terrain) {
         BattleScript_Iter(battleCtx, jump);
     }
 
@@ -9831,9 +9831,9 @@ static BOOL BtlCmd_CheckTerrainBlocksStatus(BattleSystem *battleSys, BattleConte
     int msg = 0;
 
     if (Battler_IsGrounded(battleCtx, battler)) {
-        if (battleCtx->terrainOverlay.type == MISTY_TERRAIN) {
+        if (battleCtx->terrain == MISTY_TERRAIN) {
             msg = BattleStrings_Text_HgEngine1496; // "{0} surrounds itself with a protective mist!"
-        } else if (battleCtx->terrainOverlay.type == ELECTRIC_TERRAIN && kind == TERRAIN_BLOCK_SLEEP) {
+        } else if (battleCtx->terrain == ELECTRIC_TERRAIN && kind == TERRAIN_BLOCK_SLEEP) {
             msg = BattleStrings_Text_HgEngine1484; // "{0} is protected by the Electric Terrain!"
         }
     }
@@ -9858,7 +9858,7 @@ static BOOL BtlCmd_CheckTerrainBlocksStatus(BattleSystem *battleSys, BattleConte
 static BOOL BtlCmd_RefreshTerrainBackground(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     BattleScript_Iter(battleCtx, 1);
-    BattleSystem_SetTerrainBackground(battleSys, battleCtx->terrainOverlay.type);
+    BattleSystem_SetTerrainBackground(battleSys, battleCtx->terrain);
 
     return FALSE;
 }
@@ -9927,7 +9927,7 @@ static void Expansion_SetPureType(BattleContext *battleCtx, int battler, int typ
 {
     battleCtx->battleMons[battler].type1 = type;
     battleCtx->battleMons[battler].type2 = type;
-    battleCtx->battleMons[battler].type3 = TYPE3_NONE;
+    battleCtx->battlerType3[battler] = TYPE3_NONE;
 }
 
 /**
@@ -9958,7 +9958,7 @@ static BOOL BtlCmd_HandleMagicPowder(BattleSystem *battleSys, BattleContext *bat
 static BOOL BtlCmd_HandleForestsCurse(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     BattleScript_Iter(battleCtx, 1);
-    battleCtx->battleMons[battleCtx->defender].type3 = TYPE_GRASS;
+    battleCtx->battlerType3[battleCtx->defender] = TYPE_GRASS;
 
     return FALSE;
 }
@@ -9969,7 +9969,7 @@ static BOOL BtlCmd_HandleForestsCurse(BattleSystem *battleSys, BattleContext *ba
 static BOOL BtlCmd_HandleTrickOrTreat(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     BattleScript_Iter(battleCtx, 1);
-    battleCtx->battleMons[battleCtx->defender].type3 = TYPE_GHOST;
+    battleCtx->battlerType3[battleCtx->defender] = TYPE_GHOST;
 
     return FALSE;
 }
@@ -12835,6 +12835,3 @@ static void BattleAI_SetHeldItem(BattleContext *battleCtx, u8 battler, u16 item)
 {
     battleCtx->aiContext.battlerHeldItems[battler] = item;
 }
-
-// HGSS functions for hg-engine's battle engine that wrap static functions of this file (generated)
-#include "hg_shims/battle_script.inc"

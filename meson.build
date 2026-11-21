@@ -101,7 +101,6 @@ link_args = [
     '-msgstyle' ,'gcc',
     '-m', '_start',
     '-force_active', 'DGTi_hash2_arm4_small',
-    '-force_active', 'gHgEngineEntryPoints', # lib/hg_engine/entry_points.c
     '-sym', 'on'
 ]
 
@@ -228,7 +227,6 @@ main = executable('main',
         libcrypto_static,
         libgds,
         libspl,
-        libhgengine,
         libmslc,
         libmslcpp,
         libdwcenc,

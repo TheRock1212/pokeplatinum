@@ -53,6 +53,10 @@ typedef struct MoveEffectsData {
 
     int itemHPRecovery;
 
+    // Expansion (ported from hg-engine)
+    u8 throatChopTurns; // sound moves fail while nonzero
+    u8 glaiveRush; // moves against this battler always hit and deal double damage
+    u16 paddingExpansion;
 } MoveEffectsData;
 
 typedef struct BattleMon {
@@ -95,19 +99,7 @@ typedef struct BattleMon {
     u32 friskAnnounced : 1;
     u32 moldBreakerAnnounced : 1;
     u32 pressureAnnounced : 1;
-    // hg-engine (same bits as its struct BattlePokemon)
-    u32 canMega : 1;
-    u32 sheerForceFlag : 1;
-    u32 imposterFlag : 1;
-    u32 criticalHits : 2;
-    u32 airBalloonFlag : 1;
-    u32 psychicTerrainMoveFlag : 1;
-    u32 abilityActivatedFlag : 1;
-    u32 teraType : 5;
-    u32 isTerastallized : 1;
-    u32 isDynamaxed : 1;
-    u32 hasDynamaxedBefore : 1;
-    u32 type3 : 5; // added by Trick-or-Treat/Forest's Curse, or TYPE3_NONE
+    u32 padding0028_0B : 2;
 
     u8 ppCur[LEARNED_MOVES_MAX];
     u8 ppUps[LEARNED_MOVES_MAX];
