@@ -335,6 +335,8 @@ static BOOL BtlCmd_TryAuroraVeil(BattleSystem *battleSys, BattleContext *battleC
 static BOOL BtlCmd_ChangeExecutionOrderPriority(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_AbilityPopupForBufferedMessage(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_GoToIfMoveConditionFlagSet(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_SwapSideConditions(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_TryEatBerryForTeatime(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -9673,6 +9675,78 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
         battleCtx->battleMons[battler].moveEffectsData.octolocked = TRUE;
         battleCtx->battleMons[battler].moveEffectsData.octolockedBy = battleCtx->attacker;
         break;
+    }
+
+    return FALSE;
+}
+
+/**
+ * @brief Court Change: swap the side conditions of the two sides. Wish, Future
+ * Sight, Follow Me and the Knock Off record stay on their side (hg-engine command).
+ */
+static BOOL BtlCmd_SwapSideConditions(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+
+    u32 keep = SIDE_CONDITION_FUTURE_SIGHT | SIDE_CONDITION_WISH;
+    u32 side0 = battleCtx->sideConditionsMask[0];
+    u32 side1 = battleCtx->sideConditionsMask[1];
+    battleCtx->sideConditionsMask[0] = (side0 & keep) | (side1 & ~keep);
+    battleCtx->sideConditionsMask[1] = (side1 & keep) | (side0 & ~keep);
+
+    SideConditions old[NUM_BATTLE_SIDES];
+    old[0] = battleCtx->sideConditions[0];
+    old[1] = battleCtx->sideConditions[1];
+    battleCtx->sideConditions[0] = old[1];
+    battleCtx->sideConditions[1] = old[0];
+
+    for (int side = 0; side < NUM_BATTLE_SIDES; side++) {
+        SideConditions *cond = &battleCtx->sideConditions[side];
+        cond->followMe = old[side].followMe;
+        cond->followMeUser = old[side].followMeUser;
+        cond->knockedOffItemsMask = old[side].knockedOffItemsMask;
+        // the battler that set each effect decides "your team" / "the foe's team" in the messages
+        cond->reflectUser ^= 1;
+        cond->lightScreenUser ^= 1;
+        cond->mistUser ^= 1;
+        cond->safeguardUser ^= 1;
+        cond->auroraVeilUser ^= 1;
+    }
+
+    return FALSE;
+}
+
+/**
+ * @brief Teatime: jump if the battler can't eat a Berry; otherwise, unless only
+ * checking, prepare the Berry's effect as if the battler had plucked it
+ * (scriptTemp = subscript to run, or 0) (hg-engine command).
+ *
+ * Inputs:
+ * 1. The battler
+ * 2. TRUE to only check
+ * 3. Jump distance if the battler has no Berry
+ */
+static BOOL BtlCmd_TryEatBerryForTeatime(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int inBattler = BattleScript_Read(battleCtx);
+    int checkOnly = BattleScript_Read(battleCtx);
+    int jump = BattleScript_Read(battleCtx);
+    int battler = BattleScript_Battler(battleSys, battleCtx, inBattler);
+
+    if (battleCtx->battleMons[battler].curHP == 0
+        || Item_IsBerry(battleCtx->battleMons[battler].heldItem) == FALSE) {
+        BattleScript_Iter(battleCtx, jump);
+    } else if (checkOnly == FALSE) {
+        // BattleSystem_PluckBerry feeds the Berry to the attacker
+        int attacker = battleCtx->attacker;
+        battleCtx->attacker = battler;
+
+        if (BattleSystem_PluckBerry(battleSys, battleCtx, battler) != TRUE) {
+            battleCtx->scriptTemp = 0;
+        }
+
+        battleCtx->attacker = attacker;
     }
 
     return FALSE;

@@ -3318,7 +3318,8 @@ BOOL Battler_IsTrappedMsg(BattleSystem *battleSys, BattleContext *battleCtx, int
 
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
         || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
-        || battleCtx->battleMons[battler].moveEffectsData.octolocked) {
+        || battleCtx->battleMons[battler].moveEffectsData.octolocked
+        || (battleCtx->fieldConditions2Mask & (FIELD_CONDITION_2_FAIRY_LOCK_START | FIELD_CONDITION_2_FAIRY_LOCK))) {
         if (msgOut == NULL) {
             return TRUE;
         }
@@ -5627,7 +5628,8 @@ BOOL Battler_IsTrapped(BattleSystem *battleSys, BattleContext *battleCtx, int ba
 
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
         || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
-        || battleCtx->battleMons[battler].moveEffectsData.octolocked) {
+        || battleCtx->battleMons[battler].moveEffectsData.octolocked
+        || (battleCtx->fieldConditions2Mask & (FIELD_CONDITION_2_FAIRY_LOCK_START | FIELD_CONDITION_2_FAIRY_LOCK))) {
         result = TRUE;
     }
 

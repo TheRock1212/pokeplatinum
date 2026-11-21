@@ -1312,6 +1312,14 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
         case FIELD_COND_CHECK_STATE_ION_DELUGE:
             battleCtx->fieldConditionsMask &= ~FIELD_CONDITION_ION_DELUGE;
 
+            // Fairy Lock: the turn it is used, then the next one
+            if (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_FAIRY_LOCK) {
+                battleCtx->fieldConditions2Mask &= ~FIELD_CONDITION_2_FAIRY_LOCK;
+            } else if (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_FAIRY_LOCK_START) {
+                battleCtx->fieldConditions2Mask &= ~FIELD_CONDITION_2_FAIRY_LOCK_START;
+                battleCtx->fieldConditions2Mask |= FIELD_CONDITION_2_FAIRY_LOCK;
+            }
+
             // Electrify only lasts for the turn
             for (int i = 0; i < MAX_BATTLERS; i++) {
                 battleCtx->battleMons[i].moveEffectsData.electrified = FALSE;

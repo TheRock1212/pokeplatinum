@@ -135,6 +135,8 @@
 #define FIELD_CONDITION_2_NONE       0
 #define FIELD_CONDITION_2_MAGIC_ROOM (1 << 0)
 #define FIELD_CONDITION_2_WONDER_ROOM (1 << 1) // not in hg-engine: Defense and Sp. Def swapped in damage calc
+#define FIELD_CONDITION_2_FAIRY_LOCK_START (1 << 2) // Fairy Lock used this turn
+#define FIELD_CONDITION_2_FAIRY_LOCK       (1 << 3) // Fairy Lock's next turn
 
 // ChangeExecutionOrderPriority (After You, Quash), same values as hg-engine
 #define EXECUTION_ORDER_NORMAL    0

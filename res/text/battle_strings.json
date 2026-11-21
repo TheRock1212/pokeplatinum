@@ -10676,6 +10676,41 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1824",
+      "en_US": [
+        "No one will be able to run away\n",
+        "during the next turn!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1825",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} swapped the battle effects\n",
+        "affecting each side of the field!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1826",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} swapped the battle effects\n",
+        "affecting each side of the field!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1827",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} swapped the battle effects\n",
+        "affecting each side of the field!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1828",
+      "en_US": [
+        "It’s teatime! Everyone dug in\n",
+        "to their Berries!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

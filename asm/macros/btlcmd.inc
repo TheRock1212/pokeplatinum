@@ -1268,6 +1268,17 @@
     .long \battler
     .endm
 
+    .macro SwapSideConditions
+    .long BTLCMD_SWAPSIDECONDITIONS
+    .endm
+
+    .macro TryEatBerryForTeatime battler, checkOnly, jump
+    .long BTLCMD_TRYEATBERRYFORTEATIME
+    .long \battler
+    .long \checkOnly
+    .long (\jump-.) / 4 - 1
+    .endm
+
     .macro GoToIfMoveConditionFlagSet move, battler, jump
     .long BTLCMD_GOTOIFMOVECONDITIONFLAGSET
     .long \move

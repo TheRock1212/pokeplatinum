@@ -549,4 +549,7 @@ subscript_files = files(
     'subscript_dragon_cheer.s',
     'subscript_octolock.s',
     'subscript_octolock_end_turn.s',
+    'subscript_fairy_lock.s',
+    'subscript_court_change.s',
+    'subscript_teatime.s',
 )

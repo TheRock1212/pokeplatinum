@@ -257,6 +257,8 @@ ScriptCommand(BTLCMD_TRYAURORAVEIL,                 BtlCmd_TryAuroraVeil)
 ScriptCommand(BTLCMD_CHANGEEXECUTIONORDERPRIORITY,  BtlCmd_ChangeExecutionOrderPriority)
 ScriptCommand(BTLCMD_ABILITYPOPUPFORBUFFEREDMESSAGE, BtlCmd_AbilityPopupForBufferedMessage)
 ScriptCommand(BTLCMD_GOTOIFMOVECONDITIONFLAGSET,   BtlCmd_GoToIfMoveConditionFlagSet)
+ScriptCommand(BTLCMD_SWAPSIDECONDITIONS,           BtlCmd_SwapSideConditions)
+ScriptCommand(BTLCMD_TRYEATBERRYFORTEATIME,        BtlCmd_TryEatBerryForTeatime)
 
 // clang-format on
 
