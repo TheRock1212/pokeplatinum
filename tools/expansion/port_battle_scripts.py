@@ -61,6 +61,8 @@ ALIASES = {
     'BATTLER_CATEGORY_PLAYER_SLOT_2': 'BTLSCR_PLAYER_SLOT_2',
     'SIDE_CONDITION_STEALTH_ROCKS': 'SIDE_CONDITION_STEALTH_ROCK',
     'BMON_DATA_MAGNET_RISE_TURNS': 'BATTLEMON_MAGNET_RISE_TURNS',
+    'BMON_DATA_SPEED': 'BATTLEMON_SPEED',
+    'TYPE_TYPELESS': 'NUM_POKEMON_TYPES',  # stesso valore (18); in Platinum nessuna mossa toglie ancora il tipo
 }
 # Macro di hg-engine (asm/include/battle_commands.inc) espanse prima della traduzione
 MACRO_EXPANSIONS = {

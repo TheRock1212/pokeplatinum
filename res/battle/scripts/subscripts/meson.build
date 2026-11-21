@@ -540,4 +540,8 @@ subscript_files = files(
     'subscript_rototiller.s',
     'subscript_flower_shield.s',
     'subscript_jungle_healing.s',
+    'subscript_speed_swap.s',
+    'subscript_topsy_turvy.s',
+    'subscript_reflect_type.s',
+    'subscript_corrosive_gas.s',
 )

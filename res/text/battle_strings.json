@@ -10529,6 +10529,90 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1803",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} switched Speed\n",
+        "with its target!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1804",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} switched Speed\n",
+        "with its target!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1805",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} switched Speed\n",
+        "with its target!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1806",
+      "en_US": [
+        "All stat changes on\n",
+        "{STRVAR_1 1, 0, 0} were inverted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1807",
+      "en_US": [
+        "All stat changes on\n",
+        "the wild {STRVAR_1 1, 0, 0} were inverted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1808",
+      "en_US": [
+        "All stat changes on\n",
+        "the opposing {STRVAR_1 1, 0, 0} were inverted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1809",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s type changed\n",
+        "to match its target’s!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1810",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s type changed\n",
+        "to match its target’s!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1811",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s type changed\n",
+        "to match its target’s!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1812",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s {STRVAR_1 8, 1, 0}\n",
+        "was corroded away!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1813",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s {STRVAR_1 8, 1, 0}\n",
+        "was corroded away!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1814",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s {STRVAR_1 8, 1, 0}\n",
+        "was corroded away!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

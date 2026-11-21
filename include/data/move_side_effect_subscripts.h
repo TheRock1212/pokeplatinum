@@ -229,6 +229,10 @@ static const int sSideEffectSubscripts[] = {
     [MOVE_SUBSCRIPT_PTR_ROTOTILLER] = subscript_rototiller,
     [MOVE_SUBSCRIPT_PTR_FLOWER_SHIELD] = subscript_flower_shield,
     [MOVE_SUBSCRIPT_PTR_JUNGLE_HEALING] = subscript_jungle_healing,
+    [MOVE_SUBSCRIPT_PTR_SPEED_SWAP] = subscript_speed_swap,
+    [MOVE_SUBSCRIPT_PTR_TOPSY_TURVY] = subscript_topsy_turvy,
+    [MOVE_SUBSCRIPT_PTR_REFLECT_TYPE] = subscript_reflect_type,
+    [MOVE_SUBSCRIPT_PTR_CORROSIVE_GAS] = subscript_corrosive_gas,
     [MOVE_SUBSCRIPT_PTR_END_TERRAIN] = subscript_handle_terrain_end,
 };
 // clang-format on
