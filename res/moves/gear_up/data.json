@@ -13,14 +13,13 @@
     "accuracy": 0,
     "pp": 20,
     "effect": {
-        "type": "BATTLE_EFFECT_HIT",
+        "type": "BATTLE_EFFECT_GEAR_UP",
         "chance": 0
     },
     "range": "RANGE_USER_SIDE",
     "priority": 0,
     "flags": [
-        "MOVE_FLAG_CAN_PROTECT",
-        "MOVE_FLAG_CAN_MAGIC_COAT",
+        "MOVE_FLAG_CAN_SNATCH",
         "MOVE_FLAG_CAN_MIRROR_MOVE"
     ],
     "contest": {

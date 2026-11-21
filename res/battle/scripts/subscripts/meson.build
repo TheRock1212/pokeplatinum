@@ -535,4 +535,9 @@ subscript_files = files(
     'subscript_purify.s',
     'subscript_no_retreat.s',
     'subscript_aromatic_mist.s',
+    'subscript_gear_up.s',
+    'subscript_magnetic_flux.s',
+    'subscript_rototiller.s',
+    'subscript_flower_shield.s',
+    'subscript_jungle_healing.s',
 )
