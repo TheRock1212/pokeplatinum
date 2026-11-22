@@ -10,7 +10,6 @@ _000:
     PlayBattleAnimation BTLSCR_MSG_TEMP, BATTLE_ANIMATION_SUB_IN
     Wait
 _016:
-    CompareMonDataToValue OPCODE_EQU, BTLSCR_MSG_TEMP, BATTLEMON_ABILITY, 0xFFFF, _skipDisguiseMessage
     // Its disguise served it as a decoy!
     PrintMessage BattleStrings_Text_TheItemWeakenedMovesPower, TAG_NONE, 0, 0, 0, 0, 0, 0
     Wait
@@ -23,7 +22,6 @@ _skipDisguiseMessage:
     PlaySound BTLSCR_MSG_TEMP, 1984
     SetMosaic BTLSCR_MSG_TEMP, 0, 1
     Wait
-    CompareMonDataToValue OPCODE_EQU, BTLSCR_MSG_TEMP, BATTLEMON_ABILITY, 0xFFFF, _067
     // {0}’s disguise was busted!
     PrintMessage BattleStrings_Text_HgEngine1351, TAG_NICKNAME, BTLSCR_MSG_TEMP, 0, 0, 0, 0, 0
     Wait

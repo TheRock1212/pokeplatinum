@@ -9706,6 +9706,10 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
         battleCtx->battleMons[battler].moveEffectsData.dragonCheer = TRUE;
         break;
 
+    case MOVE_TELEKINESIS:
+        battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns = 3;
+        break;
+
     case MOVE_OCTOLOCK:
         battleCtx->battleMons[battler].moveEffectsData.octolocked = TRUE;
         battleCtx->battleMons[battler].moveEffectsData.octolockedBy = battleCtx->attacker;
@@ -9816,6 +9820,14 @@ static BOOL BtlCmd_GoToIfMoveConditionFlagSet(BattleSystem *battleSys, BattleCon
 
     case MOVE_OCTOLOCK:
         set = data->octolocked;
+        break;
+
+    case MOVE_TELEKINESIS:
+        set = data->telekinesisTurns != 0;
+        break;
+
+    case MOVE_SMACK_DOWN: // Expansion: grounded by Smack Down / Thousand Arrows
+        set = data->smackedDown;
         break;
     }
 
@@ -13030,6 +13042,7 @@ static BOOL BtlCmd_TrySmackDown(BattleSystem *battleSys, BattleContext *battleCt
 
     mon->moveEffectsData.smackedDown = TRUE;
     mon->moveEffectsData.magnetRiseTurns = 0;
+    mon->moveEffectsData.telekinesisTurns = 0;
     mon->moveEffectsMask &= ~(MOVE_EFFECT_MAGNET_RISE | MOVE_EFFECT_AIRBORNE);
     battleCtx->msgBattlerTemp = battler;
     battleCtx->scriptTemp = airborne;

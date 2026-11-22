@@ -1385,6 +1385,7 @@ enum MonCondCheckState {
     MON_COND_CHECK_STATE_CHARGE,
     MON_COND_CHECK_STATE_TAUNT,
     MON_COND_CHECK_STATE_MAGNET_RISE,
+    MON_COND_CHECK_STATE_TELEKINESIS,
     MON_COND_CHECK_STATE_HEAL_BLOCK,
     MON_COND_CHECK_STATE_EMBARGO,
     MON_COND_CHECK_STATE_YAWN,
@@ -1793,6 +1794,23 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
 
                 PrepareSubroutineSequence(battleCtx, subscript_magnet_rise_end);
                 state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_TELEKINESIS:
+            if (battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns) {
+                if (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY) {
+                    // Gravity brings it down
+                    battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns = 0;
+                } else if (--battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns == 0
+                    && battleCtx->battleMons[battler].curHP) {
+                    battleCtx->msgBattlerTemp = battler;
+
+                    PrepareSubroutineSequence(battleCtx, subscript_telekinesis_end);
+                    state = STATE_BREAK_OUT;
+                }
             }
 
             battleCtx->monConditionCheckState++;
@@ -3223,7 +3241,9 @@ static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys,
         && (MON_IS_LOCKED_ONTO(attacker, defender)
             || Battler_Ability(battleCtx, attacker) == ABILITY_NO_GUARD
             || Battler_Ability(battleCtx, defender) == ABILITY_NO_GUARD
-            || battleCtx->battleMons[defender].moveEffectsData.glaiveRush)) {
+            || battleCtx->battleMons[defender].moveEffectsData.glaiveRush
+            || (battleCtx->battleMons[defender].moveEffectsData.telekinesisTurns // Expansion: Telekinesis
+                && (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY) == FALSE))) {
         battleCtx->moveStatusFlags &= ~MOVE_STATUS_MISSED;
         return 0;
     }

@@ -28,6 +28,7 @@ C_MESSAGES = [
     1519,  # {0}'s {1} severely fell!
     1516,  # {0} was caught in a sticky web!  (subscript_hazards_check)
     1619,  # The effects of Throat Chop prevent {0} from using certain moves!
+    1411,  # {0} is preparing to tell a chillingly bad joke!  (subscript_chilly_reception, scritto a mano)
     1440,  # The snow stopped.  (subscript_snow_end, scritto a mano)
     1388, 1389, 1390, 1391, 1392, 1393, 1394, 1395,  # terreni: inizio/fine (script scritti a mano)
     1396,  # {0} had its HP restored.  (Grassy Terrain)
@@ -67,6 +68,11 @@ ALIASES = {
     'SIDE_CONDITION_STEALTH_ROCKS': 'SIDE_CONDITION_STEALTH_ROCK',
     'BMON_DATA_MAGNET_RISE_TURNS': 'BATTLEMON_MAGNET_RISE_TURNS',
     'BMON_DATA_SPEED': 'BATTLEMON_SPEED',
+    'FIELD_CONDITION_SNOW_ALL': 'FIELD_CONDITION_SNOW',
+    'BMON_DATA_TRUANT': 'BATTLEMON_TRUANT',
+    'BMON_DATA_SLOW_START_TURN_NUMBER': 'BATTLEMON_SLOW_START_TURN_NUMBER',
+    'BMON_DATA_SLOW_START_FLAG': 'BATTLEMON_SLOW_START_ANNOUNCED',
+    'BMON_DATA_SLOW_START_END': 'BATTLEMON_SLOW_START_FINISHED',
     'TYPE_TYPELESS': 'NUM_POKEMON_TYPES',  # stesso valore (18); in Platinum nessuna mossa toglie ancora il tipo
 }
 # Macro di hg-engine (asm/include/battle_commands.inc) espanse prima della traduzione
@@ -428,6 +434,11 @@ def translate(text, where):
             # i macro emettono tanti argomenti quanti ne chiede il tag: quelli mancanti
             # (hg-engine a volte ne passa meno) diventerebbero .long vuoti e sposterebbero lo script
             new_args += ['0'] * (MSG_COMMANDS[cmd] + 8 - len(new_args))
+        if (cmd == 'CompareMonDataToValue' and len(new_args) == 5 and new_args[0] == 'OPCODE_EQU'
+                and new_args[2] in ('BATTLEMON_ABILITY', 'BATTLEMON_HELD_ITEM') and new_args[3] == '0xFFFF'):
+            # an Ability or item Platinum doesn't have yet: the comparison can never jump, and
+            # the scripts are loaded into battleScript[BATTLE_SCRIPT_SIZE_MAX] (1600 bytes)
+            continue
         line_out = '    ' + cmd + (' ' + ', '.join(new_args) if new_args else '')
         if comment.strip():
             line_out += '  // ' + comment.strip()

@@ -2673,7 +2673,9 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
         && battleCtx->battleMons[defender].moveEffectsData.smackedDown == FALSE // Expansion: Smack Down
         && move != MOVE_THOUSAND_ARROWS) {
         *moveStatusMask |= MOVE_STATUS_LEVITATED;
-    } else if (battleCtx->battleMons[defender].moveEffectsData.magnetRiseTurns
+    } else if ((battleCtx->battleMons[defender].moveEffectsData.magnetRiseTurns
+                   || (battleCtx->battleMons[defender].moveEffectsData.telekinesisTurns // Expansion: Telekinesis
+                       && (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY) == FALSE))
         && move != MOVE_THOUSAND_ARROWS
         && (battleCtx->battleMons[defender].moveEffectsMask & MOVE_EFFECT_INGRAIN) == FALSE
         && moveType == TYPE_GROUND
@@ -3318,6 +3320,7 @@ BOOL Battler_IsTrappedMsg(BattleSystem *battleSys, BattleContext *battleCtx, int
         if ((battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY) == FALSE && itemEffect != HOLD_EFFECT_SPEED_DOWN_GROUNDED) {
             if (Battler_Ability(battleCtx, battler) != ABILITY_LEVITATE
                 && battleCtx->battleMons[battler].moveEffectsData.magnetRiseTurns == 0
+                && battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns == 0
                 && MON_IS_NOT_TYPE(battler, TYPE_FLYING)) {
                 if (msgOut == NULL) {
                     return TRUE;
@@ -5640,6 +5643,7 @@ static inline BOOL BattlerIsGrounded(BattleContext *battleCtx, int battler)
 {
     return (Battler_Ability(battleCtx, battler) != ABILITY_LEVITATE
                && battleCtx->battleMons[battler].moveEffectsData.magnetRiseTurns == 0
+               && battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns == 0 // Expansion: Telekinesis
                && MON_IS_NOT_TYPE(battler, TYPE_FLYING))
         || Battler_HeldItemEffect(battleCtx, battler) == HOLD_EFFECT_SPEED_DOWN_GROUNDED
         || (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY)

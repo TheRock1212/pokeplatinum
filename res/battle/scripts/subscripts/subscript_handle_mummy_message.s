@@ -7,7 +7,6 @@ _000:
     UpdateMonDataFromVar OPCODE_GET, BTLSCR_DEFENDER, BATTLEMON_ABILITY, BTLVAR_SCRIPT_TEMP
     UpdateMonDataFromVar OPCODE_SET, BTLSCR_MSG_BATTLER_TEMP, BATTLEMON_ABILITY, BTLVAR_SCRIPT_TEMP
     AbilityPopup BTLSCR_MSG_BATTLER_TEMP
-    CompareMonDataToValue OPCODE_EQU, BTLSCR_DEFENDER, BATTLEMON_ABILITY, 0xFFFF, _handleMummy
     // else assume lingering aroma
     // A lingering aroma clings to {0}!
     PrintMessage BattleStrings_Text_HgEngine1453, TAG_NICKNAME_ABILITY, BTLSCR_MSG_TEMP, BTLSCR_MSG_BATTLER_TEMP, 0, 0, 0, 0
