@@ -259,6 +259,11 @@ ScriptCommand(BTLCMD_ABILITYPOPUPFORBUFFEREDMESSAGE, BtlCmd_AbilityPopupForBuffe
 ScriptCommand(BTLCMD_GOTOIFMOVECONDITIONFLAGSET,   BtlCmd_GoToIfMoveConditionFlagSet)
 ScriptCommand(BTLCMD_SWAPSIDECONDITIONS,           BtlCmd_SwapSideConditions)
 ScriptCommand(BTLCMD_TRYEATBERRYFORTEATIME,        BtlCmd_TryEatBerryForTeatime)
+ScriptCommand(BTLCMD_TRYSMACKDOWN,                     BtlCmd_TrySmackDown)
+ScriptCommand(BTLCMD_TRYINCINERATE,                    BtlCmd_TryIncinerate)
+ScriptCommand(BTLCMD_HANDLEBURNUP,                     BtlCmd_HandleBurnUp)
+ScriptCommand(BTLCMD_HANDLEDOUBLESHOCK,                BtlCmd_HandleDoubleShock)
+ScriptCommand(BTLCMD_CHECKPROTECTCONTACTMOVES,         BtlCmd_CheckProtectContactMoves)
 
 // clang-format on
 

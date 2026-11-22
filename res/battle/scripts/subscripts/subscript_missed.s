@@ -97,6 +97,11 @@ _179:
     Call BATTLE_SUBSCRIPT_SHOW_PREPARED_MESSAGE
 
 _189:
+    // expansion: King's Shield, Spiky Shield, Baneful Bunker, Obstruct, Silk Trap, Burning Bulwark
+    CompareVarToValue OPCODE_FLAG_NOT, BTLVAR_MOVE_STATUS_FLAGS, MOVE_STATUS_PROTECTED, _after_protect
+    CheckProtectContactMoves
+
+_after_protect:
     UnlockMoveChoice BTLSCR_ATTACKER
     Call BATTLE_SUBSCRIPT_CRASH_ON_MISS
     End 

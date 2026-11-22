@@ -241,5 +241,9 @@ static const int sSideEffectSubscripts[] = {
     [MOVE_SUBSCRIPT_PTR_COURT_CHANGE] = subscript_court_change,
     [MOVE_SUBSCRIPT_PTR_TEATIME] = subscript_teatime,
     [MOVE_SUBSCRIPT_PTR_END_TERRAIN] = subscript_handle_terrain_end,
+    [MOVE_SUBSCRIPT_PTR_SMACK_DOWN] = subscript_smack_down,
+    [MOVE_SUBSCRIPT_PTR_FINAL_GAMBIT] = subscript_final_gambit,
+    [MOVE_SUBSCRIPT_PTR_RECOIL_HALF_MAX_HP] = subscript_recoil_half_max_hp,
+    [MOVE_SUBSCRIPT_PTR_SET_STEALTH_ROCK] = subscript_set_stealth_rock,
 };
 // clang-format on

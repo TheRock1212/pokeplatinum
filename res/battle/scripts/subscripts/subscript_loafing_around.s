@@ -2,6 +2,7 @@
 
 
 _000:
+    AbilityPopup BTLSCR_ATTACKER
     // {0} is loafing around!
     PrintMessage BattleStrings_Text_PokemonIsLoafingAround_Ally, TAG_NICKNAME, BTLSCR_ATTACKER
     Wait 

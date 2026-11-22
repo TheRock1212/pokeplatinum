@@ -577,6 +577,9 @@ int BattleMon_Get(BattleContext *battleCtx, int battler, enum BattleMonParam par
     case BATTLEMON_TEMP:
         return BattleMon_Get(battleCtx, battler, battleCtx->scriptTemp, buf);
 
+    case BATTLEMON_TYPE_3: // expansion: type added by Trick-or-Treat / Forest's Curse
+        return battleCtx->battlerType3[battler];
+
     default:
         GF_ASSERT(FALSE);
         break;
@@ -930,6 +933,10 @@ void BattleMon_Set(BattleContext *battleCtx, int battler, enum BattleMonParam pa
 
     case BATTLEMON_TEMP:
         BattleMon_Set(battleCtx, battler, battleCtx->scriptTemp, buf);
+        break;
+
+    case BATTLEMON_TYPE_3:
+        battleCtx->battlerType3[battler] = *(u8 *)buf;
         break;
 
     default:
@@ -1722,7 +1729,8 @@ int BattleSystem_Defender(BattleSystem *battleSys, BattleContext *battleCtx, int
         int maxBattlers = BattleSystem_GetMaxBattlers(battleSys);
 
         if (battleCtx->sideConditions[enemySide].followMe
-            && battleCtx->battleMons[battleCtx->sideConditions[enemySide].followMeUser].curHP) {
+            && battleCtx->battleMons[battleCtx->sideConditions[enemySide].followMeUser].curHP
+            && move != MOVE_SNIPE_SHOT) { // Expansion: Snipe Shot ignores redirection
             // If Follow Me is active and the user is still alive, re-point all targets toward them
             defender = battleCtx->sideConditions[enemySide].followMeUser;
         } else if (battleCtx->battleMons[target].curHP) {
@@ -1744,6 +1752,7 @@ void BattleSystem_CheckRedirectionAbilities(BattleSystem *battleSys, BattleConte
     int battler, moveType; // must declare these first to match
 
     if (battleCtx->defender == BATTLER_NONE
+        || move == MOVE_SNIPE_SHOT // Expansion: Snipe Shot ignores redirection
         || Battler_Ability(battleCtx, attacker) == ABILITY_NORMALIZE
         || Battler_Ability(battleCtx, attacker) == ABILITY_MOLD_BREAKER) {
         return;
@@ -2574,7 +2583,9 @@ static BOOL BasicTypeMulApplies(BattleContext *battleCtx, int attacker, int defe
     int itemEffect = Battler_HeldItemEffect(battleCtx, defender);
     BOOL result = TRUE;
 
-    if ((itemEffect == HOLD_EFFECT_SPEED_DOWN_GROUNDED || (battleCtx->battleMons[defender].moveEffectsMask & MOVE_EFFECT_INGRAIN))
+    if ((itemEffect == HOLD_EFFECT_SPEED_DOWN_GROUNDED
+            || (battleCtx->battleMons[defender].moveEffectsMask & MOVE_EFFECT_INGRAIN)
+            || battleCtx->battleMons[defender].moveEffectsData.smackedDown) // Expansion: Smack Down
         && sTypeMatchupMultipliers[chartEntry][1] == TYPE_FLYING
         && sTypeMatchupMultipliers[chartEntry][2] == TYPE_MULTI_IMMUNE) {
         result = FALSE;
@@ -2598,6 +2609,22 @@ static BOOL BasicTypeMulApplies(BattleContext *battleCtx, int attacker, int defe
     }
 
     return result;
+}
+
+/**
+ * @brief Expansion: moves that change a single type matchup (hg-engine UpdateTypeEffectiveness).
+ */
+static int Expansion_AdjustTypeMul(int move, int defenderType, int mul)
+{
+    if (move == MOVE_FREEZE_DRY && defenderType == TYPE_WATER) {
+        return TYPE_MULTI_SUPER_EFF;
+    }
+
+    if (move == MOVE_THOUSAND_ARROWS && defenderType == TYPE_FLYING) {
+        return 10; // neutral (x1)
+    }
+
+    return mul;
 }
 
 int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCtx, int move, int inType, int attacker, int defender, int damage, u32 *moveStatusMask)
@@ -2642,62 +2669,74 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
 
     if (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_LEVITATE) == TRUE
         && moveType == TYPE_GROUND
-        && defenderItemEffect != HOLD_EFFECT_SPEED_DOWN_GROUNDED) {
+        && defenderItemEffect != HOLD_EFFECT_SPEED_DOWN_GROUNDED
+        && battleCtx->battleMons[defender].moveEffectsData.smackedDown == FALSE // Expansion: Smack Down
+        && move != MOVE_THOUSAND_ARROWS) {
         *moveStatusMask |= MOVE_STATUS_LEVITATED;
     } else if (battleCtx->battleMons[defender].moveEffectsData.magnetRiseTurns
+        && move != MOVE_THOUSAND_ARROWS
         && (battleCtx->battleMons[defender].moveEffectsMask & MOVE_EFFECT_INGRAIN) == FALSE
         && moveType == TYPE_GROUND
         && defenderItemEffect != HOLD_EFFECT_SPEED_DOWN_GROUNDED) {
         *moveStatusMask |= MOVE_STATUS_MAGNET_RISE;
     } else {
-        chartEntry = 0;
+        // Expansion: Flying Press also counts as Flying type (a second pass over the chart)
+        int pass;
+        int passes = (move == MOVE_FLYING_PRESS) ? 2 : 1;
 
-        while (sTypeMatchupMultipliers[chartEntry][0] != 0xFF) {
-            if (sTypeMatchupMultipliers[chartEntry][0] == 0xFE) {
-                // The Ghost-type immunities are listed separately and ignored as a batch
-                if ((battleCtx->battleMons[defender].statusVolatile & VOLATILE_CONDITION_FORESIGHT)
-                    || Battler_Ability(battleCtx, attacker) == ABILITY_SCRAPPY) {
-                    break;
-                } else {
-                    chartEntry++;
-                    continue;
+        for (pass = 0; pass < passes; pass++) {
+            u8 passType = pass == 0 ? moveType : TYPE_FLYING;
+            chartEntry = 0;
+
+            while (sTypeMatchupMultipliers[chartEntry][0] != 0xFF) {
+                if (sTypeMatchupMultipliers[chartEntry][0] == 0xFE) {
+                    // The Ghost-type immunities are listed separately and ignored as a batch
+                    if ((battleCtx->battleMons[defender].statusVolatile & VOLATILE_CONDITION_FORESIGHT)
+                        || Battler_Ability(battleCtx, attacker) == ABILITY_SCRAPPY) {
+                        break;
+                    } else {
+                        chartEntry++;
+                        continue;
+                    }
                 }
+
+                if (sTypeMatchupMultipliers[chartEntry][0] == passType) {
+                    int mul = Expansion_AdjustTypeMul(move, sTypeMatchupMultipliers[chartEntry][1], sTypeMatchupMultipliers[chartEntry][2]);
+
+                    if (sTypeMatchupMultipliers[chartEntry][1] == BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL)
+                        && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
+                        damage = ApplyTypeMultiplier(battleCtx, attacker, mul, damage, movePower, moveStatusMask);
+
+                        if (mul == TYPE_MULTI_SUPER_EFF) {
+                            totalMul *= 2;
+                        }
+                    }
+
+                    if (sTypeMatchupMultipliers[chartEntry][1] == BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL)
+                        && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL)
+                        && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
+                        damage = ApplyTypeMultiplier(battleCtx, attacker, mul, damage, movePower, moveStatusMask);
+
+                        if (mul == TYPE_MULTI_SUPER_EFF) {
+                            totalMul *= 2;
+                        }
+                    }
+
+                    // expansion: third type (Trick-or-Treat, Forest's Curse)
+                    if (sTypeMatchupMultipliers[chartEntry][1] == battleCtx->battlerType3[defender]
+                        && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != battleCtx->battlerType3[defender]
+                        && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL) != battleCtx->battlerType3[defender]
+                        && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
+                        damage = ApplyTypeMultiplier(battleCtx, attacker, mul, damage, movePower, moveStatusMask);
+
+                        if (mul == TYPE_MULTI_SUPER_EFF) {
+                            totalMul *= 2;
+                        }
+                    }
+                }
+
+                chartEntry++;
             }
-
-            if (sTypeMatchupMultipliers[chartEntry][0] == moveType) {
-                if (sTypeMatchupMultipliers[chartEntry][1] == BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL)
-                    && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
-                    damage = ApplyTypeMultiplier(battleCtx, attacker, sTypeMatchupMultipliers[chartEntry][2], damage, movePower, moveStatusMask);
-
-                    if (sTypeMatchupMultipliers[chartEntry][2] == TYPE_MULTI_SUPER_EFF) {
-                        totalMul *= 2;
-                    }
-                }
-
-                if (sTypeMatchupMultipliers[chartEntry][1] == BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL)
-                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL)
-                    && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
-                    damage = ApplyTypeMultiplier(battleCtx, attacker, sTypeMatchupMultipliers[chartEntry][2], damage, movePower, moveStatusMask);
-
-                    if (sTypeMatchupMultipliers[chartEntry][2] == TYPE_MULTI_SUPER_EFF) {
-                        totalMul *= 2;
-                    }
-                }
-
-                // expansion: third type (Trick-or-Treat, Forest's Curse)
-                if (sTypeMatchupMultipliers[chartEntry][1] == battleCtx->battlerType3[defender]
-                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_1, NULL) != battleCtx->battlerType3[defender]
-                    && BattleMon_Get(battleCtx, defender, BATTLEMON_TYPE_2, NULL) != battleCtx->battlerType3[defender]
-                    && BasicTypeMulApplies(battleCtx, attacker, defender, chartEntry) == TRUE) {
-                    damage = ApplyTypeMultiplier(battleCtx, attacker, sTypeMatchupMultipliers[chartEntry][2], damage, movePower, moveStatusMask);
-
-                    if (sTypeMatchupMultipliers[chartEntry][2] == TYPE_MULTI_SUPER_EFF) {
-                        totalMul *= 2;
-                    }
-                }
-            }
-
-            chartEntry++;
         }
 
         // Expansion: Tar Shot makes Fire moves count one more super effective type
@@ -5603,7 +5642,8 @@ static inline BOOL BattlerIsGrounded(BattleContext *battleCtx, int battler)
                && battleCtx->battleMons[battler].moveEffectsData.magnetRiseTurns == 0
                && MON_IS_NOT_TYPE(battler, TYPE_FLYING))
         || Battler_HeldItemEffect(battleCtx, battler) == HOLD_EFFECT_SPEED_DOWN_GROUNDED
-        || (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY);
+        || (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY)
+        || battleCtx->battleMons[battler].moveEffectsData.smackedDown; // Expansion: Smack Down
 }
 
 BOOL Battler_IsGrounded(BattleContext *battleCtx, int battler)
@@ -7402,7 +7442,8 @@ int BattleSystem_CalcCriticalMulti(BattleSystem *battleSys, BattleContext *battl
     if ((BattleSystem_RandNext(battleSys) % sCriticalStageRates[effectiveCritStage] == 0
             // Expansion (hg-engine): moves that always land a critical hit
             || MOVE_DATA(battleCtx->moveCur).effect == BATTLE_EFFECT_ALWAYS_CRITICAL
-            || MOVE_DATA(battleCtx->moveCur).effect == BATTLE_EFFECT_HIT_THREE_TIMES_ALWAYS_CRITICAL)
+            || MOVE_DATA(battleCtx->moveCur).effect == BATTLE_EFFECT_HIT_THREE_TIMES_ALWAYS_CRITICAL
+            || battleCtx->battleMons[attacker].moveEffectsData.laserFocusTurns)
         && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_BATTLE_ARMOR) == FALSE
         && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_SHELL_ARMOR) == FALSE
         && (sideConditions & SIDE_CONDITION_LUCKY_CHANT) == FALSE

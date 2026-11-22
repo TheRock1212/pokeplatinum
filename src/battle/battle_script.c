@@ -337,6 +337,11 @@ static BOOL BtlCmd_AbilityPopupForBufferedMessage(BattleSystem *battleSys, Battl
 static BOOL BtlCmd_GoToIfMoveConditionFlagSet(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_SwapSideConditions(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_TryEatBerryForTeatime(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_TrySmackDown(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_TryIncinerate(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_HandleBurnUp(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_HandleDoubleShock(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_CheckProtectContactMoves(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -5183,9 +5188,12 @@ static BOOL BtlCmd_TryProtection(BattleSystem *battleSys, BattleContext *battleC
     BattleScript_Iter(battleCtx, 1);
     int jumpOnFail = BattleScript_Read(battleCtx);
 
-    if (battleCtx->moveProtect[battleCtx->attacker] != MOVE_PROTECT
-        && battleCtx->moveProtect[battleCtx->attacker] != MOVE_DETECT
-        && battleCtx->moveProtect[battleCtx->attacker] != MOVE_ENDURE) {
+    // expansion: every Protect-like move (King's Shield, Wide Guard, ...) shares the counter
+    int lastEffect = MOVE_DATA(battleCtx->moveProtect[battleCtx->attacker]).effect;
+    if (battleCtx->moveProtect[battleCtx->attacker] == MOVE_NONE
+        || (lastEffect != BATTLE_EFFECT_PROTECT
+            && lastEffect != BATTLE_EFFECT_SURVIVE_WITH_1_HP
+            && lastEffect != BATTLE_EFFECT_PROTECT_USER_SIDE)) {
         battleCtx->battleMons[battleCtx->attacker].moveEffectsData.protectSuccessTurns = 0;
     }
 
@@ -5198,8 +5206,12 @@ static BOOL BtlCmd_TryProtection(BattleSystem *battleSys, BattleContext *battleC
 
     if (sProtectSuccessRate[ATTACKING_MON.moveEffectsData.protectSuccessTurns] >= BattleSystem_RandNext(battleSys)
         && moreBattlersThisTurn) {
+        battleCtx->msgBuffer.tags = TAG_NICKNAME;
+        battleCtx->msgBuffer.params[0] = BattleSystem_NicknameTag(battleCtx, battleCtx->attacker);
+
         if (CURRENT_MOVE_DATA.effect == BATTLE_EFFECT_PROTECT) {
             ATTACKER_TURN_FLAGS.protecting = TRUE;
+            ATTACKER_TURN_FLAGS.protectedByAlly = FALSE; // its own protection replaces the partner's
             battleCtx->msgBuffer.id = BattleStrings_Text_PokemonProtectedItself2_Ally; // "{0} protected itself!"
         }
 
@@ -5208,8 +5220,23 @@ static BOOL BtlCmd_TryProtection(BattleSystem *battleSys, BattleContext *battleC
             battleCtx->msgBuffer.id = BattleStrings_Text_PokemonBracedItself_Ally; // "{0} braced itself!"
         }
 
-        battleCtx->msgBuffer.tags = TAG_NICKNAME;
-        battleCtx->msgBuffer.params[0] = BattleSystem_NicknameTag(battleCtx, battleCtx->attacker);
+        // expansion (hg-engine): Wide Guard, Quick Guard, Mat Block, Crafty Shield protect the whole side
+        if (CURRENT_MOVE_DATA.effect == BATTLE_EFFECT_PROTECT_USER_SIDE) {
+            int partner = BattleSystem_GetPartner(battleSys, battleCtx->attacker);
+
+            ATTACKER_TURN_FLAGS.protecting = TRUE;
+            ATTACKER_TURN_FLAGS.protectedByAlly = FALSE;
+
+            if (partner != battleCtx->attacker && battleCtx->turnFlags[partner].protecting == FALSE) {
+                battleCtx->turnFlags[partner].protecting = TRUE;
+                battleCtx->turnFlags[partner].protectedByAlly = TRUE;
+            }
+
+            battleCtx->msgBuffer.id = BattleStrings_Text_HgEngine1565; // "{0} protected [your/the opposing] team!"
+            battleCtx->msgBuffer.tags = TAG_MOVE_SIDE;
+            battleCtx->msgBuffer.params[0] = battleCtx->moveCur;
+            battleCtx->msgBuffer.params[1] = battleCtx->attacker;
+        }
 
         if (ATTACKING_MON.moveEffectsData.protectSuccessTurns < NELEMS(sProtectSuccessRate) - 1) {
             ATTACKING_MON.moveEffectsData.protectSuccessTurns++;
@@ -9663,6 +9690,14 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
         battleCtx->battleMons[battler].moveEffectsData.tarShot = TRUE;
         break;
 
+    case MOVE_LASER_FOCUS:
+        battleCtx->battleMons[battler].moveEffectsData.laserFocusTurns = 2;
+        break;
+
+    case MOVE_POWDER:
+        battleCtx->battleMons[battler].moveEffectsData.powdered = TRUE;
+        break;
+
     case MOVE_ELECTRIFY:
         battleCtx->battleMons[battler].moveEffectsData.electrified = TRUE;
         break;
@@ -12965,4 +13000,192 @@ static void BattleAI_SetAbility(BattleContext *battleCtx, u8 battler, u8 ability
 static void BattleAI_SetHeldItem(BattleContext *battleCtx, u8 battler, u16 item)
 {
     battleCtx->aiContext.battlerHeldItems[battler] = item;
+}
+
+/**
+ * @brief Smack Down / Thousand Arrows: ground the battler, or jump if it is
+ * already grounded or fainted.
+ *
+ * Side effects: msgBattlerTemp = the battler; scriptTemp = TRUE if it was in
+ * the air because of Fly / Bounce (the script then cancels the move and shows it).
+ *
+ * Inputs:
+ * 1. The battler
+ * 2. Jump distance if nothing happens
+ */
+static BOOL BtlCmd_TrySmackDown(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int inBattler = BattleScript_Read(battleCtx);
+    int jump = BattleScript_Read(battleCtx);
+    int battler = BattleScript_Battler(battleSys, battleCtx, inBattler);
+    BattleMon *mon = &battleCtx->battleMons[battler];
+    BOOL airborne = (mon->moveEffectsMask & MOVE_EFFECT_AIRBORNE) != 0;
+
+    if (mon->curHP == 0
+        || (Battler_IsGrounded(battleCtx, battler) && airborne == FALSE)) {
+        BattleScript_Iter(battleCtx, jump);
+        return FALSE;
+    }
+
+    mon->moveEffectsData.smackedDown = TRUE;
+    mon->moveEffectsData.magnetRiseTurns = 0;
+    mon->moveEffectsMask &= ~(MOVE_EFFECT_MAGNET_RISE | MOVE_EFFECT_AIRBORNE);
+    battleCtx->msgBattlerTemp = battler;
+    battleCtx->scriptTemp = airborne;
+
+    return FALSE;
+}
+
+/**
+ * @brief Incinerate: burn the defender's Berry (hg-engine command). Jump if
+ * nothing is burned: scriptTemp = 0 if it holds no Berry, 1 if Sticky Hold
+ * keeps it. The message to print is prepared in msgBuffer.
+ *
+ * Inputs:
+ * 1. Jump distance if the item is not burned
+ */
+static BOOL BtlCmd_TryIncinerate(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int jump = BattleScript_Read(battleCtx);
+    int defender = battleCtx->defender;
+
+    battleCtx->scriptTemp = 0;
+
+    if (Item_IsBerry(battleCtx->battleMons[defender].heldItem) == FALSE) {
+        BattleScript_Iter(battleCtx, jump);
+    } else if (Battler_IgnorableAbility(battleCtx, battleCtx->attacker, defender, ABILITY_STICKY_HOLD) == TRUE
+        && battleCtx->battleMons[defender].curHP) {
+        battleCtx->msgBuffer.id = BattleStrings_Text_HgEngine1576; // "{0}'s item cannot be removed!"
+        battleCtx->msgBuffer.tags = TAG_NICKNAME;
+        battleCtx->msgBuffer.params[0] = BattleSystem_NicknameTag(battleCtx, defender);
+        battleCtx->scriptTemp = 1;
+        BattleScript_Iter(battleCtx, jump);
+    } else {
+        battleCtx->msgBuffer.id = BattleStrings_Text_HgEngine1573; // "{0}'s {1} was burned up!"
+        battleCtx->msgBuffer.tags = TAG_NICKNAME_ITEM;
+        battleCtx->msgBuffer.params[0] = BattleSystem_NicknameTag(battleCtx, defender);
+        battleCtx->msgBuffer.params[1] = battleCtx->battleMons[defender].heldItem;
+        battleCtx->battleMons[defender].heldItem = ITEM_NONE; // cannot be recycled
+        battleCtx->battleMons[defender].moveEffectsData.canUnburden = TRUE;
+    }
+
+    return FALSE;
+}
+
+/**
+ * @brief Remove a type from a battler (hg-engine RemoveType). A battler left
+ * with no type becomes typeless: TYPE_TYPELESS has no entry in the type chart.
+ */
+#define TYPE_TYPELESS NUM_POKEMON_TYPES
+
+static void Expansion_RemoveType(BattleContext *battleCtx, int battler, u8 type)
+{
+    BattleMon *mon = &battleCtx->battleMons[battler];
+
+    if (mon->type1 == type && mon->type2 == type) {
+        mon->type1 = TYPE_TYPELESS;
+        mon->type2 = TYPE_TYPELESS;
+    } else if (mon->type1 == type) {
+        mon->type1 = mon->type2;
+    } else if (mon->type2 == type) {
+        mon->type2 = mon->type1;
+    }
+
+    if (battleCtx->battlerType3[battler] == type) {
+        battleCtx->battlerType3[battler] = TYPE3_NONE;
+    }
+}
+
+/**
+ * @brief Burn Up: the attacker loses its Fire type (hg-engine command).
+ */
+static BOOL BtlCmd_HandleBurnUp(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    Expansion_RemoveType(battleCtx, battleCtx->attacker, TYPE_FIRE);
+
+    return FALSE;
+}
+
+/**
+ * @brief Double Shock: the attacker loses its Electric type (hg-engine command).
+ */
+static BOOL BtlCmd_HandleDoubleShock(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    Expansion_RemoveType(battleCtx, battleCtx->attacker, TYPE_ELECTRIC);
+
+    return FALSE;
+}
+
+/**
+ * @brief After a protecting move blocked a contact move, run the protecting
+ * move's punishment on the attacker (hg-engine command): King's Shield,
+ * Obstruct and Silk Trap lower a stat, Spiky Shield hurts, Baneful Bunker
+ * poisons, Burning Bulwark burns.
+ */
+static BOOL BtlCmd_CheckProtectContactMoves(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+
+    int attacker = battleCtx->attacker;
+    int defender = battleCtx->defender;
+    int subscript = -1;
+
+    if (defender == BATTLER_NONE
+        || (CURRENT_MOVE_DATA.flags & MOVE_FLAG_MAKES_CONTACT) == FALSE
+        || battleCtx->battleMons[attacker].curHP == 0
+        || battleCtx->turnFlags[defender].protectedByAlly) {
+        return FALSE;
+    }
+
+    switch (battleCtx->moveProtect[defender]) {
+    case MOVE_KINGS_SHIELD:
+    case MOVE_OBSTRUCT:
+    case MOVE_SILK_TRAP: {
+        int stat = BATTLE_STAT_ATTACK;
+        int ptr = MOVE_SUBSCRIPT_PTR_ATTACK_DOWN_1_STAGE;
+
+        if (battleCtx->moveProtect[defender] == MOVE_OBSTRUCT) {
+            stat = BATTLE_STAT_DEFENSE;
+            ptr = MOVE_SUBSCRIPT_PTR_DEFENSE_DOWN_2_STAGES;
+        } else if (battleCtx->moveProtect[defender] == MOVE_SILK_TRAP) {
+            stat = BATTLE_STAT_SPEED;
+            ptr = MOVE_SUBSCRIPT_PTR_SPEED_DOWN_1_STAGE;
+        }
+
+        if (battleCtx->battleMons[attacker].statBoosts[stat] > 0) {
+            battleCtx->sideEffectParam = ptr;
+            battleCtx->sideEffectType = SIDE_EFFECT_TYPE_MOVE_EFFECT;
+            battleCtx->sideEffectMon = attacker;
+            subscript = subscript_update_stat_stage;
+        }
+        break;
+    }
+
+    case MOVE_SPIKY_SHIELD:
+        if (Battler_Ability(battleCtx, attacker) != ABILITY_MAGIC_GUARD) {
+            battleCtx->hpCalcTemp = BattleSystem_Divide(battleCtx->battleMons[attacker].maxHP * -1, 8);
+            battleCtx->msgBattlerTemp = attacker;
+            subscript = subscript_spiky_shield;
+        }
+        break;
+
+    case MOVE_BANEFUL_BUNKER:
+    case MOVE_BURNING_BULWARK:
+        if (battleCtx->battleMons[attacker].status == MON_CONDITION_NONE) {
+            battleCtx->sideEffectType = SIDE_EFFECT_TYPE_MOVE_EFFECT;
+            battleCtx->sideEffectMon = attacker;
+            subscript = battleCtx->moveProtect[defender] == MOVE_BURNING_BULWARK ? subscript_burn : subscript_poison;
+        }
+        break;
+    }
+
+    if (subscript >= 0) {
+        BattleScript_Call(battleCtx, NARC_INDEX_BATTLE__SKILL__SUB_SEQ, subscript);
+    }
+
+    return FALSE;
 }

@@ -35,6 +35,11 @@ C_MESSAGES = [
     1496,  # {0} surrounds itself with a protective mist!
     1354,  # {0}'s\n{1}  (ability popup bar, BattleSystem_ShowAbilityPopup)
     1588,  # Aurora Veil made [your/the opposing] side stronger...  (BtlCmd_TryAuroraVeil)
+    1565,  # {0} protected [your/the opposing] team!  (BtlCmd_TryProtection: Wide Guard, ...)
+    1573,  # {0}'s {1} was burned up!  (BtlCmd_TryIncinerate)
+    1576,  # {0}'s item cannot be removed!
+    1612,  # When the flame touched the powder on the Pokémon, it exploded!  (Powder)
+    1784,  # {0} fell straight down!  (subscript_smack_down)
 ]
 # Costanti che gli script vanilla non usano (quindi non compaiono nella mappa ricavata) ma hanno un equivalente.
 ALIASES = {
@@ -78,10 +83,16 @@ EXTRA_MESSAGES = {
 }
 # Subscript scritti a mano che hg-engine non ha, accodati dopo i suoi (costante -> file).
 EXTRA_SUBS = {
+    'BATTLE_SUBSCRIPT_SMACK_DOWN': 'subscript_smack_down',  # Smack Down, Thousand Arrows
+    'BATTLE_SUBSCRIPT_FINAL_GAMBIT': 'subscript_final_gambit',
 }
 # Puntatori di effetti secondari che hg-engine non ha (gestiti in C là), accodati dopo i suoi.
 EXTRA_PTRS = {
     'MOVE_SUBSCRIPT_PTR_END_TERRAIN': 'subscript_handle_terrain_end',  # Steel Roller, Ice Spinner
+    'MOVE_SUBSCRIPT_PTR_SMACK_DOWN': 'subscript_smack_down',
+    'MOVE_SUBSCRIPT_PTR_FINAL_GAMBIT': 'subscript_final_gambit',
+    'MOVE_SUBSCRIPT_PTR_RECOIL_HALF_MAX_HP': 'subscript_recoil_half_max_hp',  # Chloroblast
+    'MOVE_SUBSCRIPT_PTR_SET_STEALTH_ROCK': 'subscript_set_stealth_rock',  # Stone Axe
 }
 MSG_COMMANDS = {'PrintMessage': 0, 'PrintGlobalMessage': 0, 'BufferMessage': 0, 'BufferLocalMessage': 1}
 log = collections.defaultdict(list)
@@ -302,9 +313,10 @@ def _msg_norm(text):
 
 def msg_variants(n):
     """Il messaggio n e le varianti che seguono (tuo / selvatico / avversario, il tuo lato / l'altro):
-    il gioco somma 1-3 al numero secondo il tag (BattleMessage_CheckSide), quindi devono essere consecutive."""
+    il gioco somma 1-3 al numero secondo il tag (BattleMessage_CheckSide), quindi devono essere consecutive.
+    I tag con due nomi (TAG_NICKNAME_NICKNAME_*) hanno 7 varianti: +0..+6."""
     out = [n]
-    for k in range(1, 4):
+    for k in range(1, 7):
         if n + k < len(HG_MSGS) and _msg_norm(HG_MSGS[n + k]) == _msg_norm(HG_MSGS[n]):
             out.append(n + k)
         else:
@@ -315,17 +327,27 @@ def msg_variants(n):
 def msg_const(n):
     if n < VANILLA_MSGS:
         return STRINGS['messages'][n]['id']
-    for v in msg_variants(n)[1:]:
-        _add_msg(v)
-    return _add_msg(n)
+    # le varianti devono restare consecutive anche se il messaggio base era già stato aggiunto
+    # (con meno varianti) da un'esecuzione precedente: quelle mancanti vanno subito dopo
+    msgs = STRINGS['messages']
+    pos = None
+    for v in msg_variants(n):
+        ident = f'BattleStrings_Text_HgEngine{v}'
+        idx = next((i for i, m in enumerate(msgs) if m['id'] == ident), None)
+        if idx is None:
+            idx = len(msgs) if pos is None else pos + 1
+            _add_msg(v, idx)
+        pos = idx
+    return f'BattleStrings_Text_HgEngine{n}'
 
 
-def _add_msg(n):
+def _add_msg(n, at=None):
     ident = f'BattleStrings_Text_HgEngine{n}'
     if not any(m['id'] == ident for m in STRINGS['messages']):
         text = HG_MSGS[n].rstrip('\r').replace('\\n', '\n').replace('\\r', '\r').replace('\\f', '\f')
         parts = re.split(r'(?<=[\n\r\f])', text)
-        STRINGS['messages'].append({'id': ident, 'en_US': [p for p in parts if p] or ['']})
+        STRINGS['messages'].insert(len(STRINGS['messages']) if at is None else at,
+                                   {'id': ident, 'en_US': [p for p in parts if p] or ['']})
         log['messages_added'].append(f'{n}: {text[:50]!r}')
     return ident
 

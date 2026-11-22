@@ -552,4 +552,6 @@ subscript_files = files(
     'subscript_fairy_lock.s',
     'subscript_court_change.s',
     'subscript_teatime.s',
+    'subscript_smack_down.s',
+    'subscript_final_gambit.s',
 )

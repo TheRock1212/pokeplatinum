@@ -61,8 +61,11 @@ typedef struct MoveEffectsData {
     u8 dragonCheer : 1; // critical-hit stage +1 (+2 for Dragon types)
     u8 octolocked : 1; // trapped, Def and Sp. Def -1 at the end of each turn
     u8 octolockedBy : 2; // battler that used Octolock
-    u8 paddingFlags : 2;
-    u8 paddingExpansion;
+    u8 smackedDown : 1; // grounded by Smack Down / Thousand Arrows until it switches out
+    u8 paddingFlags : 1;
+    u8 laserFocusTurns : 2; // next move is a critical hit (set to 2, counts down at the end of each turn)
+    u8 powdered : 1; // Powder: a Fire move this turn explodes instead
+    u8 paddingExpansion : 5;
 } MoveEffectsData;
 
 typedef struct BattleMon {

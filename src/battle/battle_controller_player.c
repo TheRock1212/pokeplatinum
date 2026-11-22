@@ -1320,9 +1320,14 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
                 battleCtx->fieldConditions2Mask |= FIELD_CONDITION_2_FAIRY_LOCK;
             }
 
-            // Electrify only lasts for the turn
+            // Electrify and Powder only last for the turn; Laser Focus until the end of the next one
             for (int i = 0; i < MAX_BATTLERS; i++) {
                 battleCtx->battleMons[i].moveEffectsData.electrified = FALSE;
+                battleCtx->battleMons[i].moveEffectsData.powdered = FALSE;
+
+                if (battleCtx->battleMons[i].moveEffectsData.laserFocusTurns) {
+                    battleCtx->battleMons[i].moveEffectsData.laserFocusTurns--;
+                }
             }
             battleCtx->fieldConditionCheckState++;
             break;
@@ -2711,6 +2716,24 @@ static BOOL BattleControllerPlayer_CheckStatusDisruption(BattleSystem *battleSys
                 battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
 
                 result = CHECK_STATUS_DISRUPT_MOVE;
+            } else if (ATTACKING_MON.moveEffectsData.powdered
+                && (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_NORMALIZE ? TYPE_NORMAL : CURRENT_MOVE_DATA.type) == TYPE_FIRE) {
+                // expansion: Powder makes a Fire move explode on its user (hg-engine BeforeMove)
+                battleCtx->hpCalcTemp = 0;
+                if (Battler_Ability(battleCtx, battleCtx->attacker) != ABILITY_MAGIC_GUARD) {
+                    battleCtx->hpCalcTemp = -BattleSystem_Divide(ATTACKING_MON.maxHP, 4);
+                }
+
+                battleCtx->msgBuffer.id = BattleStrings_Text_HgEngine1612; // "When the flame touched the powder on the Pokémon, it exploded!"
+                battleCtx->msgBuffer.tags = TAG_NONE;
+                battleCtx->msgBattlerTemp = battleCtx->attacker;
+                battleCtx->moveFailFlags[battleCtx->attacker].taunted = TRUE;
+
+                LOAD_SUBSEQ(subscript_take_powder_damage);
+                battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+                battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
+
+                result = CHECK_STATUS_DISRUPT_MOVE;
             }
 
             battleCtx->statusCheckState++;
@@ -3146,6 +3169,41 @@ static int BattleControllerPlayer_CheckMoveHitAccuracy(BattleSystem *battleSys, 
  * @param move      The attacker's move
  * @return Always 0.
  */
+/**
+ * @brief Expansion (hg-engine CheckProtectedBySelf/ByAlly): whether the
+ * protection the defender has this turn stops the given move.
+ */
+static BOOL Expansion_ProtectionBlocksMove(BattleSystem *battleSys, BattleContext *battleCtx, int attacker, int defender, int move)
+{
+    int protectMove = battleCtx->moveProtect[defender];
+
+    if (battleCtx->turnFlags[defender].protectedByAlly) {
+        protectMove = battleCtx->moveProtect[BattleSystem_GetPartner(battleSys, defender)];
+    }
+
+    switch (protectMove) {
+    case MOVE_KINGS_SHIELD:
+    case MOVE_OBSTRUCT:
+    case MOVE_SILK_TRAP:
+    case MOVE_BURNING_BULWARK:
+    case MOVE_MAT_BLOCK:
+        // damaging moves only
+        return (MOVE_DATA(move).flags & MOVE_FLAG_CAN_PROTECT) && MOVE_DATA(move).class != CLASS_STATUS;
+
+    case MOVE_WIDE_GUARD:
+        return MOVE_DATA(move).range == RANGE_ADJACENT_OPPONENTS || MOVE_DATA(move).range == RANGE_ALL_ADJACENT;
+
+    case MOVE_QUICK_GUARD:
+        return attacker != defender && MOVE_DATA(move).priority > 0;
+
+    case MOVE_CRAFTY_SHIELD:
+        return attacker != defender && MOVE_DATA(move).class == CLASS_STATUS;
+
+    default:
+        return (MOVE_DATA(move).flags & MOVE_FLAG_CAN_PROTECT) != 0;
+    }
+}
+
 static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys, BattleContext *battleCtx, int attacker, int defender, int move)
 {
     if (battleCtx->battleStatusMask & SYSCTL_FIRST_OF_MULTI_TURN) {
@@ -3153,7 +3211,7 @@ static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys,
     }
 
     if (battleCtx->turnFlags[defender].protecting
-        && (MOVE_DATA(move).flags & MOVE_FLAG_CAN_PROTECT)
+        && Expansion_ProtectionBlocksMove(battleSys, battleCtx, attacker, defender, move)
         && (move != MOVE_CURSE || Move_IsGhostCurse(battleCtx, move, attacker) == TRUE) // Ghost-Curse can be Protected
         && (Move_IsMultiTurn(battleCtx, move) == FALSE || (battleCtx->battleStatusMask & SYSCTL_LAST_OF_MULTI_TURN))) {
         Battler_UnlockMoveChoice(battleSys, battleCtx, attacker);

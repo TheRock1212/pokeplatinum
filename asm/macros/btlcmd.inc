@@ -1286,6 +1286,29 @@
     .long (\jump-.) / 4 - 1
     .endm
 
+    .macro TrySmackDown battler, jump
+    .long BTLCMD_TRYSMACKDOWN
+    .long \battler
+    .long (\jump-.) / 4 - 1
+    .endm
+
+    .macro TryIncinerate jump
+    .long BTLCMD_TRYINCINERATE
+    .long (\jump-.) / 4 - 1
+    .endm
+
+    .macro HandleBurnUp
+    .long BTLCMD_HANDLEBURNUP
+    .endm
+
+    .macro HandleDoubleShock
+    .long BTLCMD_HANDLEDOUBLESHOCK
+    .endm
+
+    .macro CheckProtectContactMoves
+    .long BTLCMD_CHECKPROTECTCONTACTMOVES
+    .endm
+
     .macro TryStickyWeb jump
     .long BTLCMD_TRYSTICKYWEB
     .long (\jump-.) / 4 - 1

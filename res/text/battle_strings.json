@@ -9914,10 +9914,65 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1565",
+      "en_US": [
+        "{STRVAR_1 6, 0, 0} protected\n",
+        "your team!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1566",
+      "en_US": [
+        "{STRVAR_1 6, 0, 0} protected\n",
+        "the opposing team!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_HgEngine1571",
       "en_US": [
         "Both Pokémon will faint in three\n",
         "turns!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1573",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s {STRVAR_1 8, 1, 0}\n",
+        "was burned up!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1574",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s {STRVAR_1 8, 1, 0}\n",
+        "was burned up!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1575",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s\n",
+        "{STRVAR_1 8, 1, 0} was burned up!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1576",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s item cannot be removed!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1577",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s item cannot be\n",
+        "removed!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1578",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s item cannot be\n",
+        "removed!"
       ]
     },
     {
@@ -10078,6 +10133,13 @@
       "en_US": [
         "The opposing {STRVAR_1 1, 0, 0} used up\n",
         "all its electricity!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1612",
+      "en_US": [
+        "When the flame touched the powder on\n",
+        "the Pokémon, it exploded!"
       ]
     },
     {
@@ -10311,6 +10373,30 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1720",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}\n",
+        "held up its Red Card against\f",
+        "the wild {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1721",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}\n",
+        "held up its Red Card against\f",
+        "{STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1722",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}\n",
+        "held up its Red Card against\f",
+        "the opposing {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_HgEngine1723",
       "en_US": [
         "{STRVAR_1 1, 0, 0} drank down all\n",
@@ -10343,6 +10429,30 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1727",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} drank down all\n",
+        "the matcha that the wild\f",
+        "{STRVAR_1 1, 1, 0} made!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1728",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} drank down all\n",
+        "the matcha that {STRVAR_1 1, 1, 0}\f",
+        "made!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1729",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} drank down all\n",
+        "the matcha that the opposing\f",
+        "{STRVAR_1 1, 1, 0} made!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_HgEngine1740",
       "en_US": [
         "{STRVAR_1 1, 0, 0} received\n",
@@ -10368,6 +10478,27 @@
       "en_US": [
         "The wild {STRVAR_1 1, 0, 0} received\n",
         "{STRVAR_1 8, 2, 0} from {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1744",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} received\n",
+        "{STRVAR_1 8, 2, 0} from the wild {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1745",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} received\n",
+        "{STRVAR_1 8, 2, 0} from {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1746",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} received\n",
+        "{STRVAR_1 8, 2, 0} from the opposing {STRVAR_1 1, 1, 0}!"
       ]
     },
     {
@@ -10477,6 +10608,27 @@
       "id": "BattleStrings_Text_HgEngine1783",
       "en_US": [
         "All screens on the field were cleansed!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1784",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}\n",
+        "fell straight down!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1785",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}\n",
+        "fell straight down!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1786",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}\n",
+        "fell straight down!"
       ]
     },
     {
