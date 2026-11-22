@@ -34,9 +34,10 @@
         "EGG_GROUP_GRASS"
     ],
     "abilities": [
-        "ABILITY_EFFECT_SPORE",
-        "ABILITY_NONE"
+        "ABILITY_COTTON_DOWN",
+        "ABILITY_REGENERATOR"
     ],
+    "hidden_ability": "ABILITY_EFFECT_SPORE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

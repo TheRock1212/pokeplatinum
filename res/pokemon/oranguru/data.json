@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_INNER_FOCUS",
-        "ABILITY_NONE"
+        "ABILITY_TELEPATHY"
     ],
+    "hidden_ability": "ABILITY_SYMBIOSIS",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

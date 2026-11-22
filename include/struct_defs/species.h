@@ -48,13 +48,14 @@ typedef struct SpeciesData {
     u8 baseFriendship;
     u8 expRate;
     u8 eggGroups[MAX_EGG_GROUPS];
-    u8 abilities[MAX_ABILITIES];
+    u16 abilities[MAX_ABILITIES]; // expansion: u16 (abilities past 255), takes the old padding
     u8 safariFleeRate;
     u8 bodyColor : 7;
     u8 flipSprite : 1;
-    // u16 padding;
 
     u32 tmLearnsetMasks[4]; // Bitflags for whether this pokemon can learn a TM
+    u16 hiddenAbility; // expansion: hidden ability, ABILITY_NONE if the species has none
+    u16 padding2E;
 } SpeciesData;
 
 typedef struct SpeciesEvolution {

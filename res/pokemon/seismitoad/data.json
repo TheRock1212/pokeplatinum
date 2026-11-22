@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_SWIFT_SWIM",
-        "ABILITY_NONE"
+        "ABILITY_POISON_TOUCH"
     ],
+    "hidden_ability": "ABILITY_WATER_ABSORB",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLUE",
     "flip_sprite": false,

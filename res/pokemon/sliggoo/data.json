@@ -34,9 +34,10 @@
         "EGG_GROUP_DRAGON"
     ],
     "abilities": [
-        "ABILITY_HYDRATION",
-        "ABILITY_NONE"
+        "ABILITY_SAP_SIPPER",
+        "ABILITY_HYDRATION"
     ],
+    "hidden_ability": "ABILITY_GOOEY",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_PURPLE",
     "flip_sprite": false,

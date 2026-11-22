@@ -34,9 +34,10 @@
         "EGG_GROUP_DRAGON"
     ],
     "abilities": [
-        "ABILITY_STURDY",
-        "ABILITY_NONE"
+        "ABILITY_STAMINA",
+        "ABILITY_STURDY"
     ],
+    "hidden_ability": "ABILITY_STALWART",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

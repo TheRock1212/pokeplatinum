@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_THICK_FAT",
-        "ABILITY_NONE"
+        "ABILITY_SLUSH_RUSH"
     ],
+    "hidden_ability": "ABILITY_SHEER_FORCE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

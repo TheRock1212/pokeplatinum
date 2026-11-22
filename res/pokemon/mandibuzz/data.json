@@ -34,9 +34,10 @@
         "EGG_GROUP_FLYING"
     ],
     "abilities": [
-        "ABILITY_NONE",
-        "ABILITY_NONE"
+        "ABILITY_BIG_PECKS",
+        "ABILITY_OVERCOAT"
     ],
+    "hidden_ability": "ABILITY_WEAK_ARMOR",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BROWN",
     "flip_sprite": false,

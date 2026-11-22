@@ -34,9 +34,10 @@
         "EGG_GROUP_WATER_1"
     ],
     "abilities": [
-        "ABILITY_STATIC",
-        "ABILITY_NONE"
+        "ABILITY_ELECTROMORPHOSIS",
+        "ABILITY_STATIC"
     ],
+    "hidden_ability": "ABILITY_DAMP",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

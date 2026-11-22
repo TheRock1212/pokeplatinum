@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_SHED_SKIN",
-        "ABILITY_NONE"
+        "ABILITY_MOXIE"
     ],
+    "hidden_ability": "ABILITY_INTIMIDATE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_RED",
     "flip_sprite": false,

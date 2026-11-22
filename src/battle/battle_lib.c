@@ -668,7 +668,7 @@ void BattleMon_Set(BattleContext *battleCtx, int battler, enum BattleMonParam pa
         break;
 
     case BATTLEMON_ABILITY:
-        mon->ability = *(u8 *)buf;
+        mon->ability = *(u16 *)buf;
         break;
 
     case BATTLEMON_TYPE_1:
@@ -3189,7 +3189,7 @@ BOOL BattleSystem_CanWhirlwind(BattleSystem *battleSys, BattleContext *battleCtx
     return result;
 }
 
-u8 Battler_Ability(BattleContext *battleCtx, int battler)
+u16 Battler_Ability(BattleContext *battleCtx, int battler)
 {
     if ((battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_ABILITY_SUPPRESSED)
         && battleCtx->battleMons[battler].ability != ABILITY_MULTITYPE) {
@@ -6884,7 +6884,7 @@ typedef struct DamageCalcParams {
 
     u32 statusMask;
 
-    u8 ability;
+    u16 ability;
     u8 gender;
     u8 type1;
     u8 type2;

@@ -372,7 +372,7 @@ typedef struct PokemonSummaryMonData {
     u16 spAttack;
     u16 spDefense;
     u16 speed;
-    u8 ability;
+    u16 ability;
     u8 nature;
 
     u16 moves[LEARNED_MOVES_MAX];

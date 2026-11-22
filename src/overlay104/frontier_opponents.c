@@ -294,7 +294,8 @@ void FrontierPokemon_InitPokemon(const FrontierPokemon *frontierMon, Pokemon *mo
     val = frontierMon->spDefEV;
     Pokemon_SetValue(mon, MON_DATA_SPDEF_EV, &val);
 
-    Pokemon_SetValue(mon, MON_DATA_ABILITY, &frontierMon->ability);
+    u16 ability = frontierMon->ability; // expansion: MON_DATA_ABILITY takes 16 bits
+    Pokemon_SetValue(mon, MON_DATA_ABILITY, &ability);
     Pokemon_SetValue(mon, MON_DATA_FRIENDSHIP, &frontierMon->friendship);
 
     if (frontierMon->setSpeciesAsNickname) {

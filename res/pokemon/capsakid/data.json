@@ -37,6 +37,7 @@
         "ABILITY_CHLOROPHYLL",
         "ABILITY_INSOMNIA"
     ],
+    "hidden_ability": "ABILITY_KLUTZ",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

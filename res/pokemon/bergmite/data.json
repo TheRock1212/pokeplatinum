@@ -37,6 +37,7 @@
         "ABILITY_OWN_TEMPO",
         "ABILITY_ICE_BODY"
     ],
+    "hidden_ability": "ABILITY_STURDY",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLUE",
     "flip_sprite": false,

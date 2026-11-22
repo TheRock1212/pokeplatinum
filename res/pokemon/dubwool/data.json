@@ -34,9 +34,10 @@
         "EGG_GROUP_FIELD"
     ],
     "abilities": [
-        "ABILITY_STEADFAST",
-        "ABILITY_NONE"
+        "ABILITY_FLUFFY",
+        "ABILITY_STEADFAST"
     ],
+    "hidden_ability": "ABILITY_BULLETPROOF",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

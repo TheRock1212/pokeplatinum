@@ -3,7 +3,7 @@
 
 _Start:
     AbilityPopup BTLSCR_MSG_BATTLER_TEMP
-    CheckAbility CHECK_HAVE, BTLSCR_MSG_BATTLER_TEMP, 0xFFFF, _HandleQuarkDriveMsg
+    CheckAbility CHECK_HAVE, BTLSCR_MSG_BATTLER_TEMP, ABILITY_QUARK_DRIVE, _HandleQuarkDriveMsg
     // The harsh sunlight activated {0}'s {1}!
     PrintMessage BattleStrings_Text_HgEngine1683, TAG_NICKNAME_ABILITY, BTLSCR_MSG_BATTLER_TEMP, BTLSCR_MSG_BATTLER_TEMP, 0, 0, 0, 0
     Wait

@@ -473,7 +473,10 @@ static void sub_02073E18(BoxPokemon *boxMon, int monSpecies, int monLevel, int m
     v1 = SpeciesData_GetSpeciesValue(monSpecies, SPECIES_DATA_ABILITY_1);
     v2 = SpeciesData_GetSpeciesValue(monSpecies, SPECIES_DATA_ABILITY_2);
 
-    if (v2 != ABILITY_NONE) {
+    if (BoxPokemon_GetValue(boxMon, MON_DATA_HIDDEN_ABILITY, NULL)
+        && (v1 = SpeciesData_GetSpeciesValue(monSpecies, SPECIES_DATA_HIDDEN_ABILITY)) != ABILITY_NONE) {
+        BoxPokemon_SetValue(boxMon, MON_DATA_ABILITY, &v1);
+    } else if (v2 != ABILITY_NONE) {
         if (monPersonality & 1) {
             BoxPokemon_SetValue(boxMon, MON_DATA_ABILITY, &v2);
         } else {
@@ -846,7 +849,11 @@ static u32 BoxPokemon_GetDataInternal(BoxPokemon *boxMon, enum PokemonDataParam 
         break;
 
     case MON_DATA_ABILITY:
-        result = monDataBlockA->ability;
+        result = monDataBlockA->ability | (monDataBlockA->abilityMSB << 8);
+        break;
+
+    case MON_DATA_HIDDEN_ABILITY:
+        result = monDataBlockB->hiddenAbility;
         break;
 
     case MON_DATA_MARKINGS:
@@ -1055,7 +1062,7 @@ static u32 BoxPokemon_GetDataInternal(BoxPokemon *boxMon, enum PokemonDataParam 
         break;
 
     case MON_DATA_UNUSED_114:
-        result = monDataBlockB->unused2;
+        result = monDataBlockB->unused2 << 1 | monDataBlockB->hiddenAbility;
         break;
 
     case MON_DATA_NICKNAME:
@@ -1218,7 +1225,7 @@ static u32 BoxPokemon_GetDataInternal(BoxPokemon *boxMon, enum PokemonDataParam 
 
     case MON_DATA_TYPE_1:
     case MON_DATA_TYPE_2:
-        if (monDataBlockA->species == SPECIES_ARCEUS && monDataBlockA->ability == ABILITY_MULTITYPE) {
+        if (monDataBlockA->species == SPECIES_ARCEUS && monDataBlockA->ability == ABILITY_MULTITYPE && monDataBlockA->abilityMSB == 0) {
             result = Pokemon_GetArceusTypeOf(Item_LoadParam(monDataBlockA->heldItem, ITEM_PARAM_HOLD_EFFECT, HEAP_ID_SYSTEM));
         } else {
             result = SpeciesData_GetFormValue(monDataBlockA->species, monDataBlockB->form, SPECIES_DATA_TYPE_1 + (param - MON_DATA_TYPE_1));
@@ -1396,7 +1403,12 @@ static void BoxPokemon_SetDataInternal(BoxPokemon *boxMon, enum PokemonDataParam
         break;
 
     case MON_DATA_ABILITY:
-        monDataBlockA->ability = *u8Value;
+        monDataBlockA->ability = *u16Value & 0xFF;
+        monDataBlockA->abilityMSB = (*u16Value >> 8) & 1;
+        break;
+
+    case MON_DATA_HIDDEN_ABILITY:
+        monDataBlockB->hiddenAbility = *u8Value;
         break;
 
     case MON_DATA_MARKINGS:
@@ -1614,7 +1626,8 @@ static void BoxPokemon_SetDataInternal(BoxPokemon *boxMon, enum PokemonDataParam
         break;
 
     case MON_DATA_UNUSED_114:
-        monDataBlockB->unused2 = *u16Value;
+        monDataBlockB->hiddenAbility = *u16Value & 1;
+        monDataBlockB->unused2 = *u16Value >> 1;
         break;
 
     case MON_DATA_NICKNAME_AND_FLAG: {
@@ -2229,6 +2242,9 @@ u32 SpeciesData_GetValue(SpeciesData *speciesData, enum SpeciesDataParam param)
         break;
     case SPECIES_DATA_EGG_GROUP_2:
         result = speciesData->eggGroups[1];
+        break;
+    case SPECIES_DATA_HIDDEN_ABILITY:
+        result = speciesData->hiddenAbility;
         break;
     case SPECIES_DATA_ABILITY_1:
         result = speciesData->abilities[0];
@@ -4751,8 +4767,11 @@ static void BoxPokemon_CalcAbility(BoxPokemon *boxMon)
     int monForm = BoxPokemon_GetValue(boxMon, MON_DATA_FORM, NULL);
     int monAbility1 = SpeciesData_GetFormValue(monSpecies, monForm, SPECIES_DATA_ABILITY_1);
     int monAbility2 = SpeciesData_GetFormValue(monSpecies, monForm, SPECIES_DATA_ABILITY_2);
+    int monHiddenAbility = SpeciesData_GetFormValue(monSpecies, monForm, SPECIES_DATA_HIDDEN_ABILITY);
 
-    if (monAbility2 != ABILITY_NONE) {
+    if (monHiddenAbility != ABILITY_NONE && BoxPokemon_GetValue(boxMon, MON_DATA_HIDDEN_ABILITY, NULL)) {
+        BoxPokemon_SetValue(boxMon, MON_DATA_ABILITY, &monHiddenAbility);
+    } else if (monAbility2 != ABILITY_NONE) {
         if (monPersonality & 1) {
             BoxPokemon_SetValue(boxMon, MON_DATA_ABILITY, &monAbility2);
         } else {
@@ -5226,7 +5245,7 @@ void sub_02078B40(Pokemon *mon, UnkStruct_02078B40 *param1)
     param1->species = monDataBlockA->species;
     param1->heldItem = monDataBlockA->heldItem;
     param1->otID = monDataBlockA->otID;
-    param1->exp = monDataBlockA->exp;
+    param1->exp = monDataBlockA->exp | (monDataBlockA->abilityMSB << 31); // expansion: keeps the 9th ability bit
     param1->friendship = monDataBlockA->friendship;
     param1->ability = monDataBlockA->ability;
     param1->hpEV = monDataBlockA->hpEV;
@@ -5303,6 +5322,7 @@ void sub_02078E0C(UnkStruct_02078B40 *param0, Pokemon *mon)
     monDataBlockA->heldItem = param0->heldItem;
     monDataBlockA->otID = param0->otID;
     monDataBlockA->exp = param0->exp;
+    monDataBlockA->abilityMSB = param0->exp >> 31;
     monDataBlockA->friendship = param0->friendship;
     monDataBlockA->ability = param0->ability;
     monDataBlockA->hpEV = param0->hpEV;

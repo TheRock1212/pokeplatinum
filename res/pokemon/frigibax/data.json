@@ -34,9 +34,10 @@
         "EGG_GROUP_MINERAL"
     ],
     "abilities": [
-        "ABILITY_ICE_BODY",
+        "ABILITY_THERMAL_EXCHANGE",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_ICE_BODY",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GRAY",
     "flip_sprite": false,

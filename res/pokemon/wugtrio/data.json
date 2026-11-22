@@ -34,9 +34,10 @@
         "EGG_GROUP_WATER_3"
     ],
     "abilities": [
-        "ABILITY_SAND_VEIL",
-        "ABILITY_NONE"
+        "ABILITY_GOOEY",
+        "ABILITY_RATTLED"
     ],
+    "hidden_ability": "ABILITY_SAND_VEIL",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_RED",
     "flip_sprite": false,

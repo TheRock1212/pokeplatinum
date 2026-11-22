@@ -327,6 +327,12 @@ static void ProcTMLearnset(dp_node root, SpeciesData *personal)
     }
 }
 
+static u16 ProcHiddenAbility(dp_node root)
+{
+    dp_node hidden = dp_try(root, ".hidden_ability");
+    return dp_missing(hidden) ? 0 : dp_u16(dp_lookup(hidden, L_ABILITY));
+}
+
 static SpeciesData ProcPersonal(dp_node root)
 {
     SpeciesData personal = {
@@ -345,9 +351,10 @@ static SpeciesData ProcPersonal(dp_node root)
         },
 
         .abilities = {
-            dp_u8(dp_lookup_at(root, ".abilities[0]", L_ABILITY)),
-            dp_u8(dp_lookup_at(root, ".abilities[1]", L_ABILITY)),
+            dp_u16(dp_lookup_at(root, ".abilities[0]", L_ABILITY)),
+            dp_u16(dp_lookup_at(root, ".abilities[1]", L_ABILITY)),
         },
+        .hiddenAbility = ProcHiddenAbility(root),
 
         .evYields = {
             .hp        = dp_bits_at(root, ".ev_yields.hp", 2),

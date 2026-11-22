@@ -34,9 +34,10 @@
         "EGG_GROUP_FLYING"
     ],
     "abilities": [
-        "ABILITY_FRISK",
-        "ABILITY_NONE"
+        "ABILITY_OPPORTUNIST",
+        "ABILITY_FRISK"
     ],
+    "hidden_ability": "ABILITY_SPEED_BOOST",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_YELLOW",
     "flip_sprite": false,

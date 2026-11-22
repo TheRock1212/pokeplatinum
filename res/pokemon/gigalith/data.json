@@ -37,6 +37,7 @@
         "ABILITY_STURDY",
         "ABILITY_SAND_STREAM"
     ],
+    "hidden_ability": "ABILITY_SAND_FORCE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLUE",
     "flip_sprite": false,

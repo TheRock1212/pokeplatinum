@@ -7,7 +7,7 @@ _000:
     PrintMessage BattleStrings_Text_HgEngine1470, TAG_NONE, 0, 0, 0, 0, 0, 0
     Wait
     WaitButtonABTime 30
-    ResetParadoxAbility 0xFFFF
+    ResetParadoxAbility ABILITY_PROTOSYNTHESIS
     // Booster Energy
-    ActivateParadoxAbility 0xFFFF
+    ActivateParadoxAbility ABILITY_PROTOSYNTHESIS
     End

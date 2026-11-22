@@ -34,9 +34,10 @@
         "EGG_GROUP_HUMAN_LIKE"
     ],
     "abilities": [
-        "ABILITY_PRESSURE",
-        "ABILITY_NONE"
+        "ABILITY_DEFIANT",
+        "ABILITY_SUPREME_OVERLORD"
     ],
+    "hidden_ability": "ABILITY_PRESSURE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLACK",
     "flip_sprite": false,

@@ -37,6 +37,7 @@
         "ABILITY_BATTLE_ARMOR",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_DEFIANT",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_YELLOW",
     "flip_sprite": false,

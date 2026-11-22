@@ -34,9 +34,10 @@
         "EGG_GROUP_FAIRY"
     ],
     "abilities": [
-        "ABILITY_UNBURDEN",
+        "ABILITY_SWEET_VEIL",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_UNBURDEN",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

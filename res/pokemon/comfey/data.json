@@ -34,9 +34,10 @@
         "EGG_GROUP_GRASS"
     ],
     "abilities": [
-        "ABILITY_NATURAL_CURE",
-        "ABILITY_NONE"
+        "ABILITY_FLOWER_VEIL",
+        "ABILITY_TRIAGE"
     ],
+    "hidden_ability": "ABILITY_NATURAL_CURE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

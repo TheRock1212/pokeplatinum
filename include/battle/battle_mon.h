@@ -97,7 +97,7 @@ typedef struct BattleMon {
     u8 formNum : 5;
     u8 isShiny : 1;
     u8 padding0026_06 : 2;
-    u8 ability;
+    u8 padding0027; // expansion: ability moved to 0x7A as u16, like hg-engine
 
     u32 weatherAbilityAnnounced : 1;
     u32 intimidateAnnounced : 1;
@@ -132,7 +132,7 @@ typedef struct BattleMon {
     u32 OTId;
 
     u16 heldItem;
-    u16 padding007A; // unused
+    u16 ability; // expansion: was u8 at 0x27
 
     u8 timesDamaged;
     u8 trainerMessageFlags;

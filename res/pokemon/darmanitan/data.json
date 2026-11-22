@@ -34,9 +34,10 @@
         "EGG_GROUP_FIELD"
     ],
     "abilities": [
-        "ABILITY_NONE",
+        "ABILITY_SHEER_FORCE",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_ZEN_MODE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_RED",
     "flip_sprite": false,

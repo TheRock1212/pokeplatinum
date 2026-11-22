@@ -78,7 +78,7 @@ def pt_move(hg_name):
 
 def pt_ability(hg_name):
     v = H['ability_ids'].get(hg_name)
-    if v is not None and 0 < v < len(PT_ABILITIES) - 1:
+    if v is not None and 0 < v < len(PT_ABILITIES):
         return PT_ABILITIES[v]
     return hg_name if hg_name in PT_ABIL_SET else None
 
@@ -299,6 +299,30 @@ def mon_name(sp, d):
     return name
 
 
+def hidden_ability(sp):
+    """Abilità nascosta di hg-engine (data/HiddenAbilityTable.c) come nome pokeplatinum, ABILITY_NONE se manca."""
+    hg = H['hidden_ability'].get(sp, 'ABILITY_NONE').strip()
+    if hg == 'ABILITY_NONE':
+        return 'ABILITY_NONE'
+    pt = pt_ability(hg)
+    if pt is None:
+        log['hidden_ability_missing'].append(f'{sp}: {hg}')
+        return 'ABILITY_NONE'
+    return pt
+
+
+def set_hidden_ability(path, sp):
+    """Scrive la riga \"hidden_ability\" subito dopo \"abilities\" in un data.json esistente (vanilla e forme)."""
+    lines_ = open(path, encoding='utf-8').read().split('\n')
+    lines_ = [l for l in lines_ if not l.lstrip().startswith('"hidden_ability"')]
+    i = next(k for k, l in enumerate(lines_) if l.lstrip().startswith('"abilities"'))
+    indent = lines_[i][:len(lines_[i]) - len(lines_[i].lstrip())]
+    lines_.insert(i + 1, f'{indent}"hidden_ability": "{hidden_ability(sp)}",')
+    text = '\n'.join(lines_)
+    if open(path, encoding='utf-8').read() != text:
+        open(path, 'w', encoding='utf-8', newline='\n').write(text)
+
+
 def build_data(nat, sp):
     d = H['species'][sp]
     name = mon_name(sp, d)
@@ -338,6 +362,7 @@ def build_data(nat, sp):
         'exp_rate': d['expRate'].replace('GROWTH_', 'EXP_RATE_'),
         'egg_groups': d['eggGroups'],
         'abilities': abilities,
+        'hidden_ability': hidden_ability(sp),
         'safari_flee_rate': d['safariFleeRate'],
         'body_color': d['bodyColor'].replace('BODY_COLOR_', 'MON_COLOR_'),
         'flip_sprite': bool(d['flipSprite']),
@@ -519,6 +544,17 @@ def main():
     head = names[:names.index('SPECIES_ARCEUS') + 1]
     new = [sp for _, sp in species]
     open(os.path.join(PP, 'generated/species.txt'), 'w').write('\n'.join(head + new + ['SPECIES_EGG', 'SPECIES_BAD_EGG']) + '\n')
+
+    # abilità nascoste delle specie vanilla e delle loro forme
+    for nat in range(1, 494):
+        sp = names[nat]
+        base = os.path.join(PP, 'res/pokemon', folder(sp))
+        set_hidden_ability(os.path.join(base, 'data.json'), sp)
+        forms = os.path.join(base, 'forms')
+        for form in sorted(os.listdir(forms)) if os.path.isdir(forms) else []:
+            p = os.path.join(forms, form, 'data.json')
+            if os.path.exists(p):
+                set_hidden_ability(p, f'{sp}_{form.upper()}')
 
     # evoluzioni delle specie vanilla verso le nuove
     for nat in range(1, 494):

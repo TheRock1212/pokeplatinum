@@ -1438,6 +1438,17 @@
     .long BTLCMD_REVIVALBLESSINGEND
     .endm
 
+    // expansion: jumps if the battler's Ability is in one of the lists of BtlCmd_GoToIfAbilityInTable
+    .equ ABILITY_TABLE_UNCOPYABLE, 0   // Role Play / Doodle cannot copy it
+    .equ ABILITY_TABLE_UNREPLACEABLE, 1 // Role Play / Doodle / Entrainment cannot overwrite it
+
+    .macro GoToIfAbilityInTable battler, table, jump
+    .long BTLCMD_GOTOIFABILITYINTABLE
+    .long \battler
+    .long \table
+    .long (\jump-.) / 4 - 1
+    .endm
+
     .text
     .globl _start
 _start:

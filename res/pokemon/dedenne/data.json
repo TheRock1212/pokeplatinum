@@ -34,9 +34,10 @@
         "EGG_GROUP_FAIRY"
     ],
     "abilities": [
-        "ABILITY_PICKUP",
-        "ABILITY_NONE"
+        "ABILITY_CHEEK_POUCH",
+        "ABILITY_PICKUP"
     ],
+    "hidden_ability": "ABILITY_PLUS",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_YELLOW",
     "flip_sprite": false,

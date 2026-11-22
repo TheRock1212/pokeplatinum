@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_BATTLE_ARMOR",
-        "ABILITY_NONE"
+        "ABILITY_TOUGH_CLAWS"
     ],
+    "hidden_ability": "ABILITY_STEELY_SPIRIT",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BROWN",
     "flip_sprite": false,

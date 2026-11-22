@@ -34,9 +34,10 @@
         "EGG_GROUP_FLYING"
     ],
     "abilities": [
-        "ABILITY_NONE",
+        "ABILITY_GULP_MISSILE",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_NONE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLUE",
     "flip_sprite": false,

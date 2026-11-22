@@ -2,8 +2,8 @@
 #include "macros/btlcmd.inc"
 
 _000:
-    CheckAbility CHECK_HAVE, BTLSCR_MSG_TEMP, 0xFFFF, _printAsOneMessage
-    CheckAbility CHECK_NOT_HAVE, BTLSCR_MSG_TEMP, 0xFFFF, _printUnnerveMessage
+    CheckAbility CHECK_HAVE, BTLSCR_MSG_TEMP, ABILITY_AS_ONE_GLASTRIER, _printAsOneMessage
+    CheckAbility CHECK_NOT_HAVE, BTLSCR_MSG_TEMP, ABILITY_AS_ONE_SPECTRIER, _printUnnerveMessage
 _printAsOneMessage:
     AbilityPopup BTLSCR_MSG_TEMP
     // {0} has two Abilities!
@@ -11,7 +11,7 @@ _printAsOneMessage:
     Wait
     WaitButtonABTime 30
 _printUnnerveMessage:
-    AbilityPopup BTLSCR_MSG_TEMP, 0xFFFF
+    AbilityPopup BTLSCR_MSG_TEMP, ABILITY_UNNERVE
     // {0}’s {1} makes the opposing team too nervous to eat Berries!
     PrintMessage BattleStrings_Text_HgEngine1282, TAG_NICKNAME_ABILITY, BTLSCR_MSG_TEMP, BTLSCR_MSG_BATTLER_TEMP, 0, 0, 0, 0
     Wait

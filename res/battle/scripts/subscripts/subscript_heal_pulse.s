@@ -5,7 +5,7 @@ _000:
     PrintAttackMessage
     Wait
     UpdateMonDataFromVar OPCODE_GET, BTLSCR_DEFENDER, BATTLEMON_MAX_HP, BTLVAR_HP_CALC_TEMP
-    CheckAbility CHECK_HAVE, BTLSCR_ATTACKER, 0xFFFF, _Heal75Percent
+    CheckAbility CHECK_HAVE, BTLSCR_ATTACKER, ABILITY_MEGA_LAUNCHER, _Heal75Percent
     DivideVarByValueRoundUp BTLVAR_HP_CALC_TEMP, 2
     GoTo _Heal50Percent
 _Heal75Percent:

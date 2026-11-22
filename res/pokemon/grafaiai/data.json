@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_UNBURDEN",
-        "ABILITY_NONE"
+        "ABILITY_POISON_TOUCH"
     ],
+    "hidden_ability": "ABILITY_PRANKSTER",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GRAY",
     "flip_sprite": false,

@@ -347,6 +347,7 @@ static BOOL BtlCmd_AllySwitch(BattleSystem *battleSys, BattleContext *battleCtx)
 static BOOL BtlCmd_TryRevivalBlessing(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_RevivalBlessingPick(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_RevivalBlessingEnd(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_GoToIfAbilityInTable(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -378,7 +379,7 @@ static int BattleScript_CalcCatchShakes(BattleSystem *battleSys, BattleContext *
 static void BattleScript_LoadPartyLevelUpIcon(BattleSystem *battleSys, BattleScriptTaskData *data, Pokemon *mon);
 static void BattleScript_FreePartyLevelUpIcon(BattleSystem *battleSys, BattleScriptTaskData *data);
 static void BattleScript_UpdateFriendship(BattleSystem *battleSys, BattleContext *battleCtx, int faintingBattler);
-static void BattleAI_SetAbility(BattleContext *battleCtx, u8 battler, u8 ability);
+static void BattleAI_SetAbility(BattleContext *battleCtx, u8 battler, u16 ability);
 static void BattleAI_SetHeldItem(BattleContext *battleCtx, u8 battler, u16 item);
 static void BattleScript_GetExpTask(SysTask *task, void *inData);
 static void BattleScript_CatchMonTask(SysTask *task, void *inData);
@@ -7859,7 +7860,8 @@ static BOOL BtlCmd_GenerateEndOfBattleItem(BattleSystem *battleSys, BattleContex
     // Declare C89-style to match
     int rnd, i, j, max;
     u16 species, item;
-    u8 ability, level;
+    u16 ability;
+    u8 level;
     Pokemon *mon;
 
     BattleScript_Iter(battleCtx, 1);
@@ -12999,7 +13001,7 @@ static void BattleScript_UpdateFriendship(BattleSystem *battleSys, BattleContext
  * @param battler
  * @param ability
  */
-static void BattleAI_SetAbility(BattleContext *battleCtx, u8 battler, u8 ability)
+static void BattleAI_SetAbility(BattleContext *battleCtx, u8 battler, u16 ability)
 {
     battleCtx->aiContext.battlerAbilities[battler] = ability;
 }
@@ -13454,6 +13456,43 @@ static BOOL BtlCmd_RevivalBlessingEnd(BattleSystem *battleSys, BattleContext *ba
 {
     BattleScript_Iter(battleCtx, 1);
     battleCtx->switchedPartySlot[battleCtx->attacker] = MAX_PARTY_SIZE;
+
+    return FALSE;
+}
+
+// expansion: Ability lists that would not fit in a 1600-byte battle script as CompareMonDataToValue chains
+static const u16 sUncopyableAbilities[] = {
+    ABILITY_NONE, ABILITY_WONDER_GUARD, ABILITY_TRACE, ABILITY_FORECAST, ABILITY_FLOWER_GIFT, ABILITY_MULTITYPE,
+    ABILITY_ILLUSION, ABILITY_ZEN_MODE, ABILITY_IMPOSTER, ABILITY_STANCE_CHANGE, ABILITY_POWER_OF_ALCHEMY,
+    ABILITY_RECEIVER, ABILITY_SCHOOLING, ABILITY_COMATOSE, ABILITY_SHIELDS_DOWN, ABILITY_DISGUISE, ABILITY_RKS_SYSTEM,
+    ABILITY_POWER_CONSTRUCT, ABILITY_BATTLE_BOND, ABILITY_ICE_FACE, ABILITY_GULP_MISSILE, ABILITY_NEUTRALIZING_GAS,
+    ABILITY_ZERO_TO_HERO, ABILITY_COMMANDER, ABILITY_QUARK_DRIVE, ABILITY_PROTOSYNTHESIS,
+};
+
+static const u16 sUnreplaceableAbilities[] = {
+    ABILITY_MULTITYPE, ABILITY_ZEN_MODE, ABILITY_STANCE_CHANGE, ABILITY_SCHOOLING, ABILITY_COMATOSE,
+    ABILITY_SHIELDS_DOWN, ABILITY_DISGUISE, ABILITY_RKS_SYSTEM, ABILITY_POWER_CONSTRUCT, ABILITY_BATTLE_BOND,
+    ABILITY_ICE_FACE, ABILITY_GULP_MISSILE, ABILITY_ZERO_TO_HERO, ABILITY_COMMANDER,
+};
+
+static BOOL BtlCmd_GoToIfAbilityInTable(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int inBattler = BattleScript_Read(battleCtx);
+    int table = BattleScript_Read(battleCtx);
+    int jump = BattleScript_Read(battleCtx);
+
+    int battler = BattleScript_Battler(battleSys, battleCtx, inBattler);
+    u16 ability = battleCtx->battleMons[battler].ability;
+    const u16 *list = table == 0 ? sUncopyableAbilities : sUnreplaceableAbilities;
+    int count = table == 0 ? NELEMS(sUncopyableAbilities) : NELEMS(sUnreplaceableAbilities);
+
+    for (int i = 0; i < count; i++) {
+        if (list[i] == ability) {
+            BattleScript_Iter(battleCtx, jump);
+            break;
+        }
+    }
 
     return FALSE;
 }

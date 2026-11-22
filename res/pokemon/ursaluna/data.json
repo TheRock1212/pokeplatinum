@@ -35,8 +35,9 @@
     ],
     "abilities": [
         "ABILITY_GUTS",
-        "ABILITY_NONE"
+        "ABILITY_BULLETPROOF"
     ],
+    "hidden_ability": "ABILITY_UNNERVE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BROWN",
     "flip_sprite": false,

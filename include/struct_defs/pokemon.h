@@ -18,7 +18,9 @@ typedef struct PokemonDataBlockA {
     /* 0x02 */ u16 heldItem;
 
     /* 0x04 */ u32 otID;
-    /* 0x08 */ u32 exp;
+    /* 0x08 */ u32 exp : 21; // expansion: like hg-engine, the max experience needs only 21 bits
+               u32 expUnused : 10;
+               u32 abilityMSB : 1; //!< expansion: 9th bit of the ability (abilities past 255)
 
     /* 0x0C */ u8 friendship;
     /* 0x0D */ u8 ability;
@@ -64,7 +66,8 @@ typedef struct PokemonDataBlockB {
                u8 gender : 2;
                u8 form : 5;
     /* 0x19 */ u8 unused1; //!< First 6 bits track Shiny Leaves from HGSS.
-    /* 0x1A */ u16 unused2;
+    /* 0x1A */ u16 hiddenAbility : 1; //!< expansion: the Pokemon has its species' hidden ability
+               u16 unused2 : 15;
 
     /* 0x1C */ u16 EggLocation_PtHGSS;
     /* 0x1E */ u16 MetLocation_PtHGSS;

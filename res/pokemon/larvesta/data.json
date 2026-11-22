@@ -37,6 +37,7 @@
         "ABILITY_FLAME_BODY",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_SWARM",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_WHITE",
     "flip_sprite": false,

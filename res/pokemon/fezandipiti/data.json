@@ -34,9 +34,10 @@
         "EGG_GROUP_UNDISCOVERED"
     ],
     "abilities": [
-        "ABILITY_TECHNICIAN",
+        "ABILITY_TOXIC_CHAIN",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_TECHNICIAN",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BLACK",
     "flip_sprite": false,

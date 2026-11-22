@@ -34,9 +34,10 @@
         "EGG_GROUP_BUG"
     ],
     "abilities": [
-        "ABILITY_WATER_ABSORB",
+        "ABILITY_WATER_BUBBLE",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_WATER_ABSORB",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

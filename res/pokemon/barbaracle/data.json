@@ -34,9 +34,10 @@
         "EGG_GROUP_WATER_3"
     ],
     "abilities": [
-        "ABILITY_SNIPER",
-        "ABILITY_NONE"
+        "ABILITY_TOUGH_CLAWS",
+        "ABILITY_SNIPER"
     ],
+    "hidden_ability": "ABILITY_PICKPOCKET",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_BROWN",
     "flip_sprite": false,

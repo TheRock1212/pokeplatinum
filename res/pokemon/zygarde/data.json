@@ -34,9 +34,10 @@
         "EGG_GROUP_UNDISCOVERED"
     ],
     "abilities": [
-        "ABILITY_NONE",
+        "ABILITY_AURA_BREAK",
         "ABILITY_NONE"
     ],
+    "hidden_ability": "ABILITY_NONE",
     "safari_flee_rate": 0,
     "body_color": "MON_COLOR_GREEN",
     "flip_sprite": false,

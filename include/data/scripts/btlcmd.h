@@ -269,6 +269,7 @@ ScriptCommand(BTLCMD_ALLYSWITCH,                       BtlCmd_AllySwitch)
 ScriptCommand(BTLCMD_TRYREVIVALBLESSING,               BtlCmd_TryRevivalBlessing)
 ScriptCommand(BTLCMD_REVIVALBLESSINGPICK,              BtlCmd_RevivalBlessingPick)
 ScriptCommand(BTLCMD_REVIVALBLESSINGEND,               BtlCmd_RevivalBlessingEnd)
+ScriptCommand(BTLCMD_GOTOIFABILITYINTABLE,             BtlCmd_GoToIfAbilityInTable)
 
 // clang-format on
 
