@@ -330,6 +330,11 @@ struct BattleContext {
     u8 battlerType3[MAX_BATTLERS]; // expansion: type added by Trick-or-Treat/Forest's Curse, or TYPE3_NONE
     u8 wonderRoomTurns;
     u8 revivalBlessingPicking; // expansion: the party screen picks a fainted Pokémon (Revival Blessing)
+    u16 lastSuccessfulMoveThisTurn; // expansion: Fusion Flare / Fusion Bolt; cleared at the end of each turn
+    u8 roundUsedThisTurn : 1; // expansion: a later Round this turn has doubled power
+    u8 echoedVoiceUsedThisTurn : 1;
+    u8 echoedVoiceCounter : 3; // expansion: consecutive turns Echoed Voice was used before this one
+    u8 padding_turnMoveTracking : 3;
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

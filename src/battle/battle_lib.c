@@ -6852,6 +6852,20 @@ static u16 Expansion_ModifyMovePower(BattleContext *battleCtx, u32 fieldConditio
     case MOVE_STORED_POWER:
         return 20 + 20 * Battler_PositiveStatBoosts(battleCtx, attacker);
 
+    // Round is doubled if Round was already used this turn (the later users are moved up right after it)
+    case MOVE_ROUND:
+        return battleCtx->roundUsedThisTurn ? power * 2 : power;
+
+    // Echoed Voice: 40, 80, 120, 160, 200 for each consecutive turn it is used by anyone on the field
+    case MOVE_ECHOED_VOICE:
+        return power * (1 + battleCtx->echoedVoiceCounter);
+
+    // Fusion Flare / Fusion Bolt: doubled right after the other one
+    case MOVE_FUSION_FLARE:
+        return battleCtx->lastSuccessfulMoveThisTurn == MOVE_FUSION_BOLT ? power * 2 : power;
+    case MOVE_FUSION_BOLT:
+        return battleCtx->lastSuccessfulMoveThisTurn == MOVE_FUSION_FLARE ? power * 2 : power;
+
     // Acrobatics, Hex, Venoshock, Infernal Parade and Barb Barrage double their power
     // in their effect scripts (BTLVAR_POWER_MULTI), as in hg-engine.
 

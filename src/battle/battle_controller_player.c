@@ -2012,6 +2012,18 @@ static void BattleControllerPlayer_TurnEnd(BattleSystem *battleSys, BattleContex
     battleCtx->totalTurns++;
     battleCtx->meFirstTurnOrder++;
 
+    // Expansion: per-turn move tracking (Fusion Flare / Fusion Bolt, Round, Echoed Voice)
+    battleCtx->lastSuccessfulMoveThisTurn = MOVE_NONE;
+    battleCtx->roundUsedThisTurn = FALSE;
+    if (battleCtx->echoedVoiceUsedThisTurn) {
+        if (battleCtx->echoedVoiceCounter < 4) {
+            battleCtx->echoedVoiceCounter++;
+        }
+    } else {
+        battleCtx->echoedVoiceCounter = 0;
+    }
+    battleCtx->echoedVoiceUsedThisTurn = FALSE;
+
     BattleContext_Init(battleCtx);
     BattleSystem_SetupNextTurn(battleSys, battleCtx);
 
@@ -4178,6 +4190,32 @@ static void BattleControllerPlayer_LeftoverState37(BattleSystem *battleSys, Batt
     return;
 }
 
+/**
+ * @brief Expansion: Round. Every other Pokémon that chose Round this turn and hasn't moved yet acts
+ * right after the user (keeping their order), and its Round has doubled power.
+ */
+static void BattleControllerPlayer_RoundMoveUpOtherUsers(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int maxBattlers = BattleSystem_GetMaxBattlers(battleSys);
+    int insert = battleCtx->turnOrderCounter + 1;
+
+    battleCtx->roundUsedThisTurn = TRUE;
+    for (int pos = insert; pos < maxBattlers; pos++) {
+        int battler = battleCtx->battlerActionOrder[pos];
+
+        if (battleCtx->battleMons[battler].curHP == 0
+            || battleCtx->battlerActions[battler][BATTLE_ACTION_PICK_COMMAND] != BATTLE_CONTROL_FIGHT
+            || Battler_SelectedMove(battleCtx, battler) != MOVE_ROUND) {
+            continue;
+        }
+
+        for (int k = pos; k > insert; k--) {
+            battleCtx->battlerActionOrder[k] = battleCtx->battlerActionOrder[k - 1];
+        }
+        battleCtx->battlerActionOrder[insert++] = battler;
+    }
+}
+
 static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     u8 itemEffect = Battler_HeldItemEffect(battleCtx, battleCtx->attacker);
@@ -4219,6 +4257,20 @@ static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, Ba
 
     if (battleCtx->defender != BATTLER_NONE) { // Expansion: for Instruct
         ATTACKING_MON.moveEffectsData.lastTargetBattler = battleCtx->defender;
+    }
+
+    // Expansion: Fusion Flare / Fusion Bolt look at the last move that worked this turn;
+    // Round and Echoed Voice count as soon as they are used, even if they miss
+    if (battleCtx->battleStatusMask2 & SYSCTL_MOVE_SUCCEEDED) {
+        battleCtx->lastSuccessfulMoveThisTurn = battleCtx->moveTemp;
+    }
+    if (battleCtx->battleStatusMask2 & SYSCTL_ATTACK_MESSAGE_SHOWN) {
+        if (battleCtx->moveTemp == MOVE_ECHOED_VOICE) {
+            battleCtx->echoedVoiceUsedThisTurn = TRUE;
+        }
+        if (battleCtx->moveTemp == MOVE_ROUND) {
+            BattleControllerPlayer_RoundMoveUpOtherUsers(battleSys, battleCtx);
+        }
     }
 
     BattleControllerPlayer_UpdateFlagsWhenHit(battleSys, battleCtx);
