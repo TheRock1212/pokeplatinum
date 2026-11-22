@@ -9,12 +9,12 @@
     ],
     "class": "CLASS_PHYSICAL",
     "type": "TYPE_NORMAL",
-    "power": 20,
+    "power": 50,
     "accuracy": 100,
     "pp": 40,
     "effect": {
         "type": "BATTLE_EFFECT_REMOVE_HAZARDS_AND_BINDING",
-        "chance": 0
+        "chance": 100
     },
     "range": "RANGE_SINGLE_TARGET",
     "priority": 0,

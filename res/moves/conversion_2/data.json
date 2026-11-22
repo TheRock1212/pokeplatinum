@@ -16,7 +16,7 @@
         "type": "BATTLE_EFFECT_CONVERSION2",
         "chance": 0
     },
-    "range": "RANGE_USER",
+    "range": "RANGE_ALL_ADJACENT",
     "priority": 0,
     "flags": [],
     "contest": {

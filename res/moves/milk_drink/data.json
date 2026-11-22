@@ -11,12 +11,12 @@
     "type": "TYPE_NORMAL",
     "power": 0,
     "accuracy": 0,
-    "pp": 10,
+    "pp": 5,
     "effect": {
         "type": "BATTLE_EFFECT_RESTORE_HALF_HP",
         "chance": 0
     },
-    "range": "RANGE_USER",
+    "range": "RANGE_USER_OR_ALLY",
     "priority": 0,
     "flags": [
         "MOVE_FLAG_CAN_SNATCH"

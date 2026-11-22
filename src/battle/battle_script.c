@@ -5762,7 +5762,7 @@ static BOOL BtlCmd_CalcRolloutPower(BattleSystem *battleSys, BattleContext *batt
 /**
  * @brief Calculate the base power for Fury Cutter.
  *
- * Compute the following: furyCutterBasePower * 2^(min(pastFuryCutterTurns, 5))
+ * Compute the following: furyCutterBasePower * 2^(min(pastFuryCutterTurns, 3))
  *
  * @param battleSys
  * @param battleCtx
@@ -5772,7 +5772,7 @@ static BOOL BtlCmd_CalcFuryCutterPower(BattleSystem *battleSys, BattleContext *b
 {
     BattleScript_Iter(battleCtx, 1);
 
-    if (ATTACKING_MON.moveEffectsData.furyCutterCount < 5) {
+    if (ATTACKING_MON.moveEffectsData.furyCutterCount < 3) { // Gen 5+: 40, 80, 160
         ATTACKING_MON.moveEffectsData.furyCutterCount++;
     }
 
@@ -6087,12 +6087,7 @@ static BOOL BtlCmd_CalcHiddenPowerParams(BattleSystem *battleSys, BattleContext 
 {
     BattleScript_Iter(battleCtx, 1);
 
-    battleCtx->movePower = ((ATTACKING_MON.hpIV & 2) >> 1)
-        | (ATTACKING_MON.attackIV & 2)
-        | ((ATTACKING_MON.defenseIV & 2) << 1)
-        | ((ATTACKING_MON.speedIV & 2) << 2)
-        | ((ATTACKING_MON.spAttackIV & 2) << 3)
-        | ((ATTACKING_MON.spDefenseIV & 2) << 4);
+    battleCtx->movePower = CURRENT_MOVE_DATA.power; // Gen 6+: fixed power, only the type depends on the IVs
 
     battleCtx->moveType = (ATTACKING_MON.hpIV & 1)
         | ((ATTACKING_MON.attackIV & 1) << 1)
@@ -6101,7 +6096,6 @@ static BOOL BtlCmd_CalcHiddenPowerParams(BattleSystem *battleSys, BattleContext 
         | ((ATTACKING_MON.spAttackIV & 1) << 4)
         | ((ATTACKING_MON.spDefenseIV & 1) << 5);
 
-    battleCtx->movePower = battleCtx->movePower * 40 / 63 + 30;
     battleCtx->moveType = battleCtx->moveType * 15 / 63 + 1;
 
     if (battleCtx->moveType >= TYPE_FAIRY) {

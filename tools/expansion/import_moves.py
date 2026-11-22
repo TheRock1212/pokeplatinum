@@ -208,7 +208,45 @@ def convert(official, hg_name):
     return data, eff
 
 
+# Mosse vanilla (1..467): numeri della Gen 9 presi da hg-engine. Tipo, flag, descrizione e gara restano quelli di Pt.
+VANILLA_FIELDS = ('power', 'accuracy', 'pp', 'priority')
+VANILLA_KEEP = {
+    'MOVE_BEAT_UP': {'power'},      # Pt usa ancora la formula della Gen 4 (potenza 10 per ogni compagno)
+}
+
+
+def update_vanilla():
+    for official in range(1, FIRST_NEW):
+        pt_name = VANILLA_MOVES[official]
+        b = ENTRIES[HG_MOVE_BY_ID[official]]
+        path = os.path.join('res/moves', stem(pt_name), 'data.json')
+        data = json.load(open(os.path.join(PP, path), encoding='utf-8'))
+        keep = VANILLA_KEEP.get(pt_name, set())
+        changes = []
+        for k in VANILLA_FIELDS:
+            v = int(fld(b, k), 0)
+            if k not in keep and data[k] != v:
+                changes.append(f'{k} {data[k]}->{v}')
+                data[k] = v
+        chance = int(fld(b, 'effectChance'), 0)
+        if data['effect']['chance'] != chance:
+            changes.append(f'chance {data["effect"]["chance"]}->{chance}')
+            data['effect']['chance'] = chance
+        eff = effect_name(HG_EFFECTS[fld(b, 'effect')])
+        if data['effect']['type'] != eff:
+            changes.append(f'effect {data["effect"]["type"]}->{eff}')
+            data['effect']['type'] = eff
+        rng = pt_range(fld(b, 'target'))
+        if data['range'] != rng:
+            changes.append(f'range {data["range"]}->{rng}')
+            data['range'] = rng
+        if changes:
+            write(path, json.dumps(data, indent=4, ensure_ascii=False))
+            log['vanilla_updated'].append(f'{pt_name}: ' + ', '.join(changes))
+
+
 def main():
+    update_vanilla()
     new_moves, effects_used = [], collections.defaultdict(list)
     for official in range(FIRST_NEW, LAST_OFFICIAL + 1):
         hg_name = HG_MOVE_BY_ID[official + HG_SHIFT]
