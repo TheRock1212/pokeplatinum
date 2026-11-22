@@ -266,6 +266,9 @@ ScriptCommand(BTLCMD_HANDLEDOUBLESHOCK,                BtlCmd_HandleDoubleShock)
 ScriptCommand(BTLCMD_CHECKPROTECTCONTACTMOVES,         BtlCmd_CheckProtectContactMoves)
 ScriptCommand(BTLCMD_TRYINSTRUCT,                      BtlCmd_TryInstruct)
 ScriptCommand(BTLCMD_ALLYSWITCH,                       BtlCmd_AllySwitch)
+ScriptCommand(BTLCMD_TRYREVIVALBLESSING,               BtlCmd_TryRevivalBlessing)
+ScriptCommand(BTLCMD_REVIVALBLESSINGPICK,              BtlCmd_RevivalBlessingPick)
+ScriptCommand(BTLCMD_REVIVALBLESSINGEND,               BtlCmd_RevivalBlessingEnd)
 
 // clang-format on
 

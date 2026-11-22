@@ -51,6 +51,7 @@ BgConfig *BattleSystem_GetBgConfig(BattleSystem *battleSys);
 Window *BattleSystem_GetWindow(BattleSystem *battleSys, int idx);
 u32 BattleSystem_GetBattleType(BattleSystem *battleSys);
 BattleContext *BattleSystem_GetBattleContext(BattleSystem *battleSys);
+BOOL BattleSystem_IsRevivalBlessingPicking(BattleSystem *battleSys);
 BattlerData *BattleSystem_GetBattlerData(BattleSystem *battleSys, int battler);
 int BattleSystem_GetMaxBattlers(BattleSystem *battleSys);
 Party *BattleSystem_GetParty(BattleSystem *battleSys, int battler);

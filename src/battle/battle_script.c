@@ -344,6 +344,9 @@ static BOOL BtlCmd_HandleDoubleShock(BattleSystem *battleSys, BattleContext *bat
 static BOOL BtlCmd_CheckProtectContactMoves(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_TryInstruct(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_AllySwitch(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_TryRevivalBlessing(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_RevivalBlessingPick(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_RevivalBlessingEnd(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -13341,6 +13344,122 @@ static BOOL BtlCmd_AllySwitch(BattleSystem *battleSys, BattleContext *battleCtx)
         battleCtx->defender = b;
     }
     battleCtx->attacker = b;
+
+    return FALSE;
+}
+
+/**
+ * @brief Expansion: Revival Blessing, whether this party slot can be revived (fainted, not an Egg
+ * and not in one of the side's battle positions; a fainted Pokémon still on the field is replaced as
+ * usual).
+ */
+static BOOL RevivalBlessing_CanRevive(BattleSystem *battleSys, BattleContext *battleCtx, int battler, int slot)
+{
+    Pokemon *mon = BattleSystem_GetPartyPokemon(battleSys, battler, slot);
+    u32 battleType = BattleSystem_GetBattleType(battleSys);
+
+    if (Pokemon_GetValue(mon, MON_DATA_SPECIES, NULL) == SPECIES_NONE
+        || Pokemon_GetValue(mon, MON_DATA_IS_EGG, NULL)
+        || Pokemon_GetValue(mon, MON_DATA_HP, NULL) != 0
+        || battleCtx->selectedPartySlot[battler] == slot) {
+        return FALSE;
+    }
+
+    // in plain doubles the two Pokémon on a side come from the same party
+    if ((battleType & BATTLE_TYPE_DOUBLES) && (battleType & (BATTLE_TYPE_2vs2 | BATTLE_TYPE_TAG)) == FALSE
+        && battleCtx->selectedPartySlot[BattleSystem_GetPartner(battleSys, battler)] == slot) {
+        return FALSE;
+    }
+
+    return TRUE;
+}
+
+// Expansion: Revival Blessing, the player chooses on the party screen, the AI revives the first one
+static BOOL RevivalBlessing_PlayerPicks(BattleSystem *battleSys, int battler)
+{
+    return (BattleSystem_GetBattlerSide(battleSys, battler) == BATTLER_US)
+        && (battler == BATTLER_PLAYER_1 || (BattleSystem_GetBattleType(battleSys) & (BATTLE_TYPE_2vs2 | BATTLE_TYPE_TAG)) == FALSE);
+}
+
+/**
+ * @brief Expansion: Revival Blessing, jumps if no Pokémon in the attacker's party can be revived.
+ * Otherwise the attacker becomes the switching battler (for the message) and the AI chooses.
+ *
+ * Inputs:
+ * 1. Jump offset if nothing can be revived.
+ */
+static BOOL BtlCmd_TryRevivalBlessing(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int jump = BattleScript_Read(battleCtx);
+    int battler = battleCtx->attacker;
+    int count = BattleSystem_GetPartyCount(battleSys, battler);
+    int first = MAX_PARTY_SIZE;
+
+    for (int slot = 0; slot < count; slot++) {
+        if (RevivalBlessing_CanRevive(battleSys, battleCtx, battler, slot)) {
+            first = slot;
+            break;
+        }
+    }
+
+    if (first == MAX_PARTY_SIZE) {
+        BattleScript_Iter(battleCtx, jump);
+        return FALSE;
+    }
+
+    battleCtx->switchedMon = battler;
+    battleCtx->switchedPartySlot[battler] = first;
+    battleCtx->revivalBlessingPicking = FALSE;
+
+    return FALSE;
+}
+
+/**
+ * @brief Expansion: Revival Blessing, the player picks on the party screen (waits for the answer),
+ * then the chosen Pokémon gets half of its max HP back.
+ */
+static BOOL BtlCmd_RevivalBlessingPick(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int battler = battleCtx->attacker;
+
+    if (RevivalBlessing_PlayerPicks(battleSys, battler)) {
+        if (battleCtx->revivalBlessingPicking == FALSE) {
+            // the party screen in switch mode; its Shift button checks BattleSystem_IsRevivalBlessingPicking
+            battleCtx->revivalBlessingPicking = TRUE;
+            BattleController_EmitShowPartyMenu(battleSys, battleCtx, battler, 1, 0, 6);
+            battleCtx->battleProgressFlag = TRUE;
+            return FALSE;
+        }
+
+        if (BattleContext_IOBufferVal(battleCtx, battler) == FALSE) {
+            battleCtx->battleProgressFlag = TRUE;
+            return FALSE;
+        }
+
+        battleCtx->switchedPartySlot[battler] = battleCtx->ioBuffer[battler][0] - 1;
+        BattleSystem_Record(battleSys, battler, battleCtx->ioBuffer[battler][0]);
+        battleCtx->revivalBlessingPicking = FALSE;
+    }
+
+    BattleScript_Iter(battleCtx, 1);
+
+    Pokemon *mon = BattleSystem_GetPartyPokemon(battleSys, battler, battleCtx->switchedPartySlot[battler]);
+    u32 hp = Pokemon_GetValue(mon, MON_DATA_MAX_HP, NULL) / 2;
+
+    if (hp == 0) {
+        hp = 1;
+    }
+    Pokemon_SetValue(mon, MON_DATA_HP, &hp);
+
+    return FALSE;
+}
+
+// Expansion: Revival Blessing, nobody is switching any more
+static BOOL BtlCmd_RevivalBlessingEnd(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    battleCtx->switchedPartySlot[battleCtx->attacker] = MAX_PARTY_SIZE;
 
     return FALSE;
 }

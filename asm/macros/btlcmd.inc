@@ -1425,6 +1425,19 @@
     .long BTLCMD_ALLYSWITCH
     .endm
 
+    .macro TryRevivalBlessing jump
+    .long BTLCMD_TRYREVIVALBLESSING
+    .long (\jump-.) / 4 - 1
+    .endm
+
+    .macro RevivalBlessingPick
+    .long BTLCMD_REVIVALBLESSINGPICK
+    .endm
+
+    .macro RevivalBlessingEnd
+    .long BTLCMD_REVIVALBLESSINGEND
+    .endm
+
     .text
     .globl _start
 _start:

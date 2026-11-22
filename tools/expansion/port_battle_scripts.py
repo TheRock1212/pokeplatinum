@@ -25,6 +25,7 @@ VANILLA_EFFECTS, VANILLA_SUBS, VANILLA_PTRS, VANILLA_MSGS = 277, 297, 145, 1269
 # Messaggi hg-engine usati dal C portato a mano (solo il messaggio base: msg_const aggiunge le varianti).
 C_MESSAGES = [
     1835,  # {0} and {1} switched places!  (subscript_ally_switch, written by hand)
+    1849,  # {0} was revived and is ready to fight again!  (subscript_revival_blessing, written by hand)
     1315,  # {0}'s {1} rose drastically!  (BtlCmd_ChangeStatStage)
     1519,  # {0}'s {1} severely fell!
     1516,  # {0} was caught in a sticky web!  (subscript_hazards_check)

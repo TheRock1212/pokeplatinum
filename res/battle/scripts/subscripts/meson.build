@@ -559,6 +559,7 @@ subscript_files = files(
     'subscript_ally_switch.s',
     'subscript_instruct.s',
     'subscript_handle_instructed_move.s',
+    'subscript_revival_blessing.s',
     'subscript_smack_down.s',
     'subscript_final_gambit.s',
 )

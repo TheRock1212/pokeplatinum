@@ -1619,6 +1619,30 @@ static BOOL CheckCanSwitchPokemon(BattleParty *battleParty)
 {
     BattlePartyPokemon *pokemon = &battleParty->partyPokemon[battleParty->context->selectedPartyIndex];
 
+    // Expansion: Revival Blessing, only a fainted Pokémon that isn't in a battle position
+    if (BattleSystem_IsRevivalBlessingPicking(battleParty->context->battleSys)) {
+        if (CheckSelectedPokemonIsEgg(battleParty) == TRUE) {
+            MessageLoader_GetString(battleParty->messageLoader, BattleParty_Text_CantSwitchWithEgg, battleParty->string);
+            return FALSE;
+        }
+
+        if (battleParty->context->pokemonPartySlots[battleParty->context->selectedPartyIndex] == battleParty->context->playerPokemonPartySlot
+            || battleParty->context->pokemonPartySlots[battleParty->context->selectedPartyIndex] == battleParty->context->partnerPokemonPartySlot) {
+            String *string = MessageLoader_GetNewString(battleParty->messageLoader, BattleParty_Text_CantSwitchWithPokemonAlreadyInBattle);
+            StringTemplate_SetNickname(battleParty->stringTemplate, 0, Pokemon_GetBoxPokemon(pokemon->mon));
+            StringTemplate_Format(battleParty->stringTemplate, battleParty->string, string);
+            String_Free(string);
+            return FALSE;
+        }
+
+        if (pokemon->curHP != 0) {
+            MessageLoader_GetString(battleParty->messageLoader, BattleParty_Text_ItemWontHaveAnyEffect, battleParty->string);
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
     if (BattlePartyTask_CheckIfSwitchingWithPartnersPokemon(battleParty, battleParty->context->selectedPartyIndex) == TRUE) {
         String *string = MessageLoader_GetNewString(battleParty->messageLoader, BattleParty_Text_CantSwitchWithPartnersPokemon);
 

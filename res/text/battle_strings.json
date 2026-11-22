@@ -11024,6 +11024,27 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1849",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} was revived and\n",
+        "is ready to fight again!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1850",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} was revived and\n",
+        "is ready to fight again!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1851",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} was revived and\n",
+        "is ready to fight again!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

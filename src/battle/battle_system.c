@@ -2549,3 +2549,9 @@ BOOL BattleSystem_ShowAbilityPopup(BattleSystem *battleSys, int battler, int abi
 
     return FALSE;
 }
+
+// Expansion: Revival Blessing, the party screen picks a fainted Pokémon instead of a switch-in
+BOOL BattleSystem_IsRevivalBlessingPicking(BattleSystem *battleSys)
+{
+    return BattleSystem_GetBattleContext(battleSys)->revivalBlessingPicking;
+}

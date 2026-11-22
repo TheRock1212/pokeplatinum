@@ -329,6 +329,7 @@ struct BattleContext {
     u8 terrainTurns;
     u8 battlerType3[MAX_BATTLERS]; // expansion: type added by Trick-or-Treat/Forest's Curse, or TYPE3_NONE
     u8 wonderRoomTurns;
+    u8 revivalBlessingPicking; // expansion: the party screen picks a fainted Pokémon (Revival Blessing)
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

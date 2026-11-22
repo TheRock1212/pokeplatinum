@@ -245,6 +245,7 @@ static const int sSideEffectSubscripts[] = {
     [MOVE_SUBSCRIPT_PTR_DOODLE] = subscript_doodle,
     [MOVE_SUBSCRIPT_PTR_ALLY_SWITCH] = subscript_ally_switch,
     [MOVE_SUBSCRIPT_PTR_INSTRUCT] = subscript_instruct,
+    [MOVE_SUBSCRIPT_PTR_REVIVAL_BLESSING] = subscript_revival_blessing,
     [MOVE_SUBSCRIPT_PTR_END_TERRAIN] = subscript_handle_terrain_end,
     [MOVE_SUBSCRIPT_PTR_SMACK_DOWN] = subscript_smack_down,
     [MOVE_SUBSCRIPT_PTR_FINAL_GAMBIT] = subscript_final_gambit,
