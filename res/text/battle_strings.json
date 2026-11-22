@@ -10926,6 +10926,104 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1835",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} and\n",
+        "{STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1836",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} and\n",
+        "the wild {STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1837",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} and\n",
+        "the opposing {STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1838",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} and\n",
+        "{STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1839",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} and\n",
+        "the wild {STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1840",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} and\n",
+        "{STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1841",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} and\n",
+        "the opposing {STRVAR_1 1, 1, 0} switched places!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1842",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1843",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by the wild {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1844",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by the opposing {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1845",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1846",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by the wild {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1847",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1848",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} used the move\n",
+        "instructed by the opposing {STRVAR_1 1, 1, 0}!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

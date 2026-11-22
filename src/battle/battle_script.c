@@ -342,6 +342,8 @@ static BOOL BtlCmd_TryIncinerate(BattleSystem *battleSys, BattleContext *battleC
 static BOOL BtlCmd_HandleBurnUp(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_HandleDoubleShock(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BtlCmd_CheckProtectContactMoves(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_TryInstruct(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BtlCmd_AllySwitch(BattleSystem *battleSys, BattleContext *battleCtx);
 
 static int BattleScript_Read(BattleContext *battleCtx);
 static void BattleScript_Iter(BattleContext *battleCtx, int i);
@@ -9710,6 +9712,10 @@ static BOOL BtlCmd_SetMoveConditionFlag(BattleSystem *battleSys, BattleContext *
         battleCtx->battleMons[battler].moveEffectsData.telekinesisTurns = 3;
         break;
 
+    case MOVE_INSTRUCT:
+        battleCtx->battleMons[battler].moveEffectsData.instructed = TRUE;
+        break;
+
     case MOVE_OCTOLOCK:
         battleCtx->battleMons[battler].moveEffectsData.octolocked = TRUE;
         battleCtx->battleMons[battler].moveEffectsData.octolockedBy = battleCtx->attacker;
@@ -13199,6 +13205,142 @@ static BOOL BtlCmd_CheckProtectContactMoves(BattleSystem *battleSys, BattleConte
     if (subscript >= 0) {
         BattleScript_Call(battleCtx, NARC_INDEX_BATTLE__SKILL__SUB_SEQ, subscript);
     }
+
+    return FALSE;
+}
+
+// moves Instruct can't make a Pokémon use again (besides charging and recharging moves)
+static const u16 sInstructBannedMoves[] = {
+    MOVE_ASSIST, MOVE_BEAK_BLAST, MOVE_BIDE, MOVE_COPYCAT, MOVE_DYNAMAX_CANNON, MOVE_FOCUS_PUNCH,
+    MOVE_ICE_BALL, MOVE_INSTRUCT, MOVE_KINGS_SHIELD, MOVE_ME_FIRST, MOVE_METRONOME, MOVE_MIMIC,
+    MOVE_MIRROR_MOVE, MOVE_NATURE_POWER, MOVE_OBSTRUCT, MOVE_OUTRAGE, MOVE_PETAL_DANCE, MOVE_RAGING_FURY,
+    MOVE_ROLLOUT, MOVE_SHELL_TRAP, MOVE_SKETCH, MOVE_SLEEP_TALK, MOVE_STRUGGLE, MOVE_THRASH,
+    MOVE_TRANSFORM, MOVE_UPROAR,
+};
+
+/**
+ * @brief Expansion: check that Instruct can make the defender use its last move again.
+ *
+ * Inputs:
+ * 1. Jump offset if it can't.
+ */
+static BOOL BtlCmd_TryInstruct(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+    int jump = BattleScript_Read(battleCtx);
+
+    int target = battleCtx->defender;
+    BattleMon *mon = &battleCtx->battleMons[target];
+    u16 move = battleCtx->movePrevByBattler[target];
+    int slot = Battler_SlotForMove(mon, move);
+    BOOL fail = target == battleCtx->attacker
+        || move == MOVE_NONE
+        || slot >= LEARNED_MOVES_MAX
+        || mon->ppCur[slot] == 0
+        || Move_IsMultiTurn(battleCtx, move)
+        || MOVE_DATA(move).effect == BATTLE_EFFECT_RECHARGE_AFTER
+        || (mon->statusVolatile & (VOLATILE_CONDITION_MOVE_LOCKED | VOLATILE_CONDITION_THRASH | VOLATILE_CONDITION_UPROAR));
+
+    for (int i = 0; fail == FALSE && i < NELEMS(sInstructBannedMoves); i++) {
+        if (sInstructBannedMoves[i] == move) {
+            fail = TRUE;
+        }
+    }
+
+    if (fail) {
+        BattleScript_Iter(battleCtx, jump);
+    }
+
+    return FALSE;
+}
+
+static void SwapBytes(void *x, void *y, u32 size)
+{
+    u8 *p = x, *q = y;
+
+    for (u32 i = 0; i < size; i++) {
+        u8 tmp = p[i];
+        p[i] = q[i];
+        q[i] = tmp;
+    }
+}
+
+/**
+ * @brief Expansion: Ally Switch, the attacker and its ally swap positions. Everything that
+ * belongs to the Pokémon (and the action it chose this turn) moves with it; the attacker becomes
+ * the user's new position, so the rest of the move is processed for the user.
+ */
+static BOOL BtlCmd_AllySwitch(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    BattleScript_Iter(battleCtx, 1);
+
+    int a = battleCtx->attacker;
+    int b = BattleSystem_GetPartner(battleSys, a);
+
+#define SWAP_BATTLER_DATA(field) SwapBytes(&battleCtx->field[a], &battleCtx->field[b], sizeof(battleCtx->field[0]))
+
+    SWAP_BATTLER_DATA(battleMons);
+    SWAP_BATTLER_DATA(selectedPartySlot);
+    SWAP_BATTLER_DATA(turnFlags);
+    SWAP_BATTLER_DATA(selfTurnFlags);
+    SWAP_BATTLER_DATA(moveFailFlags);
+    SWAP_BATTLER_DATA(clearVolatileStatus);
+    SWAP_BATTLER_DATA(battlerActions);
+    SWAP_BATTLER_DATA(monSpeedValues);
+    SWAP_BATTLER_DATA(moveLockedInto);
+    SWAP_BATTLER_DATA(moveProtect);
+    SWAP_BATTLER_DATA(moveHit);
+    SWAP_BATTLER_DATA(moveHitBattler);
+    SWAP_BATTLER_DATA(moveHitType);
+    SWAP_BATTLER_DATA(movePrevByBattler);
+    SWAP_BATTLER_DATA(moveCopied);
+    SWAP_BATTLER_DATA(moveSketched);
+    SWAP_BATTLER_DATA(moveSelected);
+    SWAP_BATTLER_DATA(moveSlot);
+    SWAP_BATTLER_DATA(conversion2Move);
+    SWAP_BATTLER_DATA(conversion2Battler);
+    SWAP_BATTLER_DATA(conversion2Type);
+    SWAP_BATTLER_DATA(metronomeMove);
+    SWAP_BATTLER_DATA(storedDamage);
+    SWAP_BATTLER_DATA(lastHitByBattler);
+    SWAP_BATTLER_DATA(speedRand);
+    SWAP_BATTLER_DATA(recycleItem);
+    SWAP_BATTLER_DATA(battlerType3);
+
+#undef SWAP_BATTLER_DATA
+
+    // the turn order lists positions: the ally still acts at its own time, from the user's old place
+    for (int i = 0; i < MAX_BATTLERS; i++) {
+        if (battleCtx->battlerActionOrder[i] == a) {
+            battleCtx->battlerActionOrder[i] = b;
+        } else if (battleCtx->battlerActionOrder[i] == b) {
+            battleCtx->battlerActionOrder[i] = a;
+        }
+
+        if (battleCtx->monSpeedOrder[i] == a) {
+            battleCtx->monSpeedOrder[i] = b;
+        } else if (battleCtx->monSpeedOrder[i] == b) {
+            battleCtx->monSpeedOrder[i] = a;
+        }
+    }
+
+    // the party screen lists the two Pokémon in battle first, in position order
+    for (int side = 0; side < 2; side++) {
+        u8 *order = battleCtx->partyOrder[side == 0 ? a : b];
+
+        for (int i = 0; i < MAX_PARTY_SIZE; i++) {
+            if (order[i] == battleCtx->selectedPartySlot[a]) {
+                order[i] = battleCtx->selectedPartySlot[b];
+            } else if (order[i] == battleCtx->selectedPartySlot[b]) {
+                order[i] = battleCtx->selectedPartySlot[a];
+            }
+        }
+    }
+
+    if (battleCtx->defender == a) {
+        battleCtx->defender = b;
+    }
+    battleCtx->attacker = b;
 
     return FALSE;
 }

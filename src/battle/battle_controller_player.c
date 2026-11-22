@@ -4217,6 +4217,10 @@ static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, Ba
         battleCtx->moveSketched[battleCtx->attacker] = battleCtx->moveTemp;
     }
 
+    if (battleCtx->defender != BATTLER_NONE) { // Expansion: for Instruct
+        ATTACKING_MON.moveEffectsData.lastTargetBattler = battleCtx->defender;
+    }
+
     BattleControllerPlayer_UpdateFlagsWhenHit(battleSys, battleCtx);
     BattleSystem_VerifyMetronomeCount(battleSys, battleCtx);
 
@@ -4248,6 +4252,37 @@ static void BattleControllerPlayer_MoveEnd(BattleSystem *battleSys, BattleContex
         }
 
         BattleControllerPlayer_ClearFlags(battleSys, battleCtx);
+
+        // Expansion: Instruct, the target uses its last move again (PP included) before the
+        // turn goes on; the Instruct user's action ends after that move
+        if (battleCtx->moveTemp == MOVE_INSTRUCT
+            && battleCtx->defender != BATTLER_NONE
+            && DEFENDING_MON.moveEffectsData.instructed) {
+            int target = battleCtx->defender;
+            BattleMon *mon = &battleCtx->battleMons[target];
+            u16 move = battleCtx->movePrevByBattler[target];
+
+            mon->moveEffectsData.instructed = FALSE;
+            BattleContext_Init(battleCtx);
+
+            if (mon->curHP && move != MOVE_NONE) {
+                battleCtx->attacker = target;
+                battleCtx->moveTemp = move;
+                battleCtx->moveCur = move;
+                battleCtx->turnFlags[target].ppDecremented = FALSE;
+
+                if (MOVE_DATA(move).range == RANGE_SINGLE_TARGET
+                    && battleCtx->battleMons[mon->moveEffectsData.lastTargetBattler].curHP) {
+                    battleCtx->defender = mon->moveEffectsData.lastTargetBattler;
+                } else {
+                    battleCtx->defender = BattleSystem_Defender(battleSys, battleCtx, target, move, TRUE, 0);
+                }
+
+                BattleController_EmitClearMessageBox(battleSys);
+                battleCtx->command = BATTLE_CONTROL_BEFORE_MOVE;
+                return;
+            }
+        }
     }
 
     battleCtx->battlerActions[battleCtx->battlerActionOrder[battleCtx->turnOrderCounter]][BATTLE_ACTION_PICK_COMMAND] = BATTLE_CONTROL_MOVE_END;

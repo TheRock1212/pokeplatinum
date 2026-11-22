@@ -556,6 +556,9 @@ subscript_files = files(
     'subscript_chilly_reception.s',
     'subscript_doodle.s',
     'subscript_telekinesis_end.s',
+    'subscript_ally_switch.s',
+    'subscript_instruct.s',
+    'subscript_handle_instructed_move.s',
     'subscript_smack_down.s',
     'subscript_final_gambit.s',
 )

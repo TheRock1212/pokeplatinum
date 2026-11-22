@@ -66,7 +66,8 @@ typedef struct MoveEffectsData {
     u8 laserFocusTurns : 2; // next move is a critical hit (set to 2, counts down at the end of each turn)
     u8 powdered : 1; // Powder: a Fire move this turn explodes instead
     u8 telekinesisTurns : 2; // Telekinesis: Ground moves miss it and every other move hits (3 turns)
-    u8 paddingExpansion : 3;
+    u8 instructed : 1; // Instruct: uses its last move again right after the Instruct user
+    u8 lastTargetBattler : 2; // target of the last move it used (for Instruct)
 } MoveEffectsData;
 
 typedef struct BattleMon {

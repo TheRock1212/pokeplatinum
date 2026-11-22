@@ -1416,6 +1416,15 @@
     .long BTLCMD_ABILITYPOPUPFORBUFFEREDMESSAGE
     .endm
 
+    .macro TryInstruct jump
+    .long BTLCMD_TRYINSTRUCT
+    .long (\jump-.) / 4 - 1
+    .endm
+
+    .macro AllySwitch
+    .long BTLCMD_ALLYSWITCH
+    .endm
+
     .text
     .globl _start
 _start:

@@ -264,6 +264,8 @@ ScriptCommand(BTLCMD_TRYINCINERATE,                    BtlCmd_TryIncinerate)
 ScriptCommand(BTLCMD_HANDLEBURNUP,                     BtlCmd_HandleBurnUp)
 ScriptCommand(BTLCMD_HANDLEDOUBLESHOCK,                BtlCmd_HandleDoubleShock)
 ScriptCommand(BTLCMD_CHECKPROTECTCONTACTMOVES,         BtlCmd_CheckProtectContactMoves)
+ScriptCommand(BTLCMD_TRYINSTRUCT,                      BtlCmd_TryInstruct)
+ScriptCommand(BTLCMD_ALLYSWITCH,                       BtlCmd_AllySwitch)
 
 // clang-format on
 
