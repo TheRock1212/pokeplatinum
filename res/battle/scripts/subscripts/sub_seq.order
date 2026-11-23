@@ -557,5 +557,13 @@ subscript_ally_switch
 subscript_instruct
 subscript_handle_instructed_move
 subscript_revival_blessing
+subscript_pledge_waiting
+subscript_rainbow_start
+subscript_sea_of_fire_start
+subscript_swamp_start
+subscript_rainbow_end
+subscript_sea_of_fire_end
+subscript_swamp_end
+subscript_sea_of_fire_damage
 subscript_smack_down
 subscript_final_gambit

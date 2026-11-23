@@ -8443,12 +8443,7 @@ static BOOL BtlCmd_CheckEffectActivation(BattleSystem *battleSys, BattleContext 
     BattleScript_Iter(battleCtx, 1);
     int jumpNoEffect = BattleScript_Read(battleCtx);
 
-    u16 effectChance;
-    if (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SERENE_GRACE) {
-        effectChance = CURRENT_MOVE_DATA.effectChance * 2;
-    } else {
-        effectChance = CURRENT_MOVE_DATA.effectChance;
-    }
+    u16 effectChance = Battler_EffectChance(battleSys, battleCtx); // Expansion: Serene Grace and Rainbow
 
     GF_ASSERT(effectChance != 0);
 
@@ -9756,6 +9751,12 @@ static BOOL BtlCmd_SwapSideConditions(BattleSystem *battleSys, BattleContext *ba
         cond->safeguardUser ^= 1;
         cond->auroraVeilUser ^= 1;
     }
+
+    // Expansion: the Pledge combinations move too
+    u8 tmp;
+    tmp = battleCtx->rainbowTurns[0], battleCtx->rainbowTurns[0] = battleCtx->rainbowTurns[1], battleCtx->rainbowTurns[1] = tmp;
+    tmp = battleCtx->seaOfFireTurns[0], battleCtx->seaOfFireTurns[0] = battleCtx->seaOfFireTurns[1], battleCtx->seaOfFireTurns[1] = tmp;
+    tmp = battleCtx->swampTurns[0], battleCtx->swampTurns[0] = battleCtx->swampTurns[1], battleCtx->swampTurns[1] = tmp;
 
     return FALSE;
 }

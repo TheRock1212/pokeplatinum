@@ -1488,4 +1488,17 @@ int Move_CalcVariableType(BattleSystem *battleSys, BattleContext *battleCtx, Pok
 BOOL Battler_IsGrounded(BattleContext *battleCtx, int battler);
 BOOL Move_IsSoundBased(int move);
 
+enum PledgeCombination {
+    PLEDGE_COMBO_NONE = 0,
+    PLEDGE_COMBO_RAINBOW, // Water + Fire: Water type, on the user's side, secondary effect chances doubled
+    PLEDGE_COMBO_SEA_OF_FIRE, // Fire + Grass: Fire type, on the target's side, 1/8 damage to non-Fire types each turn
+    PLEDGE_COMBO_SWAMP, // Grass + Water: Grass type, on the target's side, Speed quartered
+};
+
+BOOL Move_IsPledge(u16 move);
+int Pledge_Combination(u16 first, u16 second);
+int Pledge_CombinationType(int combo);
+int Battler_PledgeCombination(BattleContext *battleCtx, int battler, u16 move);
+int Battler_EffectChance(BattleSystem *battleSys, BattleContext *battleCtx);
+
 #endif // POKEPLATINUM_BATTLE_BATTLE_LIB_H

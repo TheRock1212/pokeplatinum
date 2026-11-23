@@ -905,6 +905,9 @@ enum FieldCondCheckState {
     FIELD_COND_CHECK_STATE_SAFEGUARD,
     FIELD_COND_CHECK_STATE_TAILWIND,
     FIELD_COND_CHECK_STATE_LUCKY_CHANT,
+    FIELD_COND_CHECK_STATE_RAINBOW,
+    FIELD_COND_CHECK_STATE_SEA_OF_FIRE,
+    FIELD_COND_CHECK_STATE_SWAMP,
     FIELD_COND_CHECK_STATE_WISH,
     FIELD_COND_CHECK_STATE_RAINING,
     FIELD_COND_CHECK_STATE_SANDSTORM,
@@ -1088,6 +1091,32 @@ static void BattleControllerPlayer_CheckFieldConditions(BattleSystem *battleSys,
 
             StepFieldConditionCheck(battleCtx, state);
             break;
+
+        case FIELD_COND_CHECK_STATE_RAINBOW:
+        case FIELD_COND_CHECK_STATE_SEA_OF_FIRE:
+        case FIELD_COND_CHECK_STATE_SWAMP: { // Expansion: Pledge combinations
+            static const int sEndScripts[] = { subscript_rainbow_end, subscript_sea_of_fire_end, subscript_swamp_end };
+            int which = battleCtx->fieldConditionCheckState - FIELD_COND_CHECK_STATE_RAINBOW;
+            u8 *turns = which == 0 ? battleCtx->rainbowTurns : which == 1 ? battleCtx->seaOfFireTurns : battleCtx->swampTurns;
+
+            while (battleCtx->fieldConditionCheckTemp < NUM_BATTLE_SIDES) {
+                side = battleCtx->fieldConditionCheckTemp;
+
+                if (turns[side] && --turns[side] == 0) {
+                    PrepareSubroutineSequence(battleCtx, sEndScripts[which]);
+                    battleCtx->msgBattlerTemp = BattleSystem_SideToBattler(battleSys, battleCtx, side);
+                    state = STATE_BREAK_OUT;
+                }
+
+                battleCtx->fieldConditionCheckTemp++;
+                if (state) {
+                    break;
+                }
+            }
+
+            StepFieldConditionCheck(battleCtx, state);
+            break;
+        }
 
         case FIELD_COND_CHECK_STATE_LUCKY_CHANT:
             while (battleCtx->fieldConditionCheckTemp < NUM_BATTLE_SIDES) {
@@ -1364,6 +1393,7 @@ enum MonCondCheckState {
 
     MON_COND_CHECK_STATE_INGRAIN = MON_COND_CHECK_START,
     MON_COND_CHECK_STATE_AQUA_RING,
+    MON_COND_CHECK_STATE_SEA_OF_FIRE,
     MON_COND_CHECK_STATE_GRASSY_TERRAIN,
     MON_COND_CHECK_STATE_ABILITY,
     MON_COND_CHECK_STATE_USE_ITEM,
@@ -1432,6 +1462,20 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
                 battleCtx->commandNext = battleCtx->command;
                 battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
 
+                state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_SEA_OF_FIRE: // Expansion: 1/8 of max HP to Pokémon that aren't Fire type
+            if (battleCtx->seaOfFireTurns[BattleSystem_GetBattlerSide(battleSys, battler)]
+                && battleCtx->battleMons[battler].curHP
+                && MON_HAS_TYPE(battler, TYPE_FIRE) == FALSE
+                && Battler_Ability(battleCtx, battler) != ABILITY_MAGIC_GUARD) {
+                battleCtx->msgBattlerTemp = battler;
+                battleCtx->hpCalcTemp = -BattleSystem_Divide(battleCtx->battleMons[battler].maxHP, 8);
+                PrepareSubroutineSequence(battleCtx, subscript_sea_of_fire_damage);
                 state = STATE_BREAK_OUT;
             }
 
@@ -2014,6 +2058,9 @@ static void BattleControllerPlayer_TurnEnd(BattleSystem *battleSys, BattleContex
 
     // Expansion: per-turn move tracking (Fusion Flare / Fusion Bolt, Round, Echoed Voice)
     battleCtx->lastSuccessfulMoveThisTurn = MOVE_NONE;
+    for (int i = 0; i < MAX_BATTLERS; i++) {
+        battleCtx->pledgeCombo[i] = MOVE_NONE;
+    }
     battleCtx->roundUsedThisTurn = FALSE;
     if (battleCtx->echoedVoiceUsedThisTurn) {
         if (battleCtx->echoedVoiceCounter < 4) {
@@ -3374,6 +3421,103 @@ enum BeforeMoveState {
     BEFORE_MOVE_END,
 };
 
+/**
+ * @brief Expansion: Pledge. If the ally chose a different Pledge and hasn't moved yet, the user just
+ * waits for it (no attack message), and the ally acts right after with the combined move.
+ */
+static BOOL BattleControllerPlayer_PledgeWaitsForAlly(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int attacker = battleCtx->attacker;
+    int ally = BattleSystem_GetPartner(battleSys, attacker);
+    int maxBattlers = BattleSystem_GetMaxBattlers(battleSys);
+    int pos, i;
+
+    if (Move_IsPledge(battleCtx->moveCur) == FALSE
+        || battleCtx->pledgeCombo[attacker] != MOVE_NONE
+        || (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_DOUBLES) == FALSE
+        || ally == attacker
+        || battleCtx->battleMons[ally].curHP == 0
+        || battleCtx->battlerActions[ally][BATTLE_ACTION_PICK_COMMAND] != BATTLE_CONTROL_FIGHT
+        || Pledge_Combination(battleCtx->moveCur, Battler_SelectedMove(battleCtx, ally)) == PLEDGE_COMBO_NONE) {
+        return FALSE;
+    }
+
+    for (pos = 0; pos < maxBattlers; pos++) {
+        if (battleCtx->battlerActionOrder[pos] == ally) {
+            break;
+        }
+    }
+
+    if (pos >= maxBattlers || pos <= battleCtx->turnOrderCounter) {
+        return FALSE; // the ally has already moved
+    }
+
+    // the ally moves right after the user, like After You
+    for (i = pos; i > battleCtx->turnOrderCounter + 1; i--) {
+        battleCtx->battlerActionOrder[i] = battleCtx->battlerActionOrder[i - 1];
+    }
+    battleCtx->battlerActionOrder[battleCtx->turnOrderCounter + 1] = ally;
+
+    battleCtx->pledgeCombo[ally] = battleCtx->moveCur;
+    battleCtx->msgBattlerTemp = ally;
+    LOAD_SUBSEQ(subscript_pledge_waiting);
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
+    return TRUE;
+}
+
+/**
+ * @brief Expansion: a combined Pledge that hit starts Rainbow on the user's side, or Sea of Fire /
+ * Swamp on the target's side, for 4 turns (nothing if it is already there).
+ */
+static BOOL BattleControllerPlayer_PledgeCombinationEffect(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int combo = Battler_PledgeCombination(battleCtx, battleCtx->attacker, battleCtx->moveTemp);
+    int side, script;
+    u8 *turns;
+
+    if (combo == PLEDGE_COMBO_NONE) {
+        return FALSE;
+    }
+
+    battleCtx->pledgeCombo[battleCtx->attacker] = MOVE_NONE; // only once
+
+    if ((battleCtx->battleStatusMask2 & SYSCTL_ATTACK_MESSAGE_SHOWN) == FALSE
+        || (battleCtx->moveStatusFlags & MOVE_STATUS_NO_EFFECTS)) {
+        return FALSE;
+    }
+
+    side = BattleSystem_GetBattlerSide(battleSys, battleCtx->attacker);
+
+    switch (combo) {
+    case PLEDGE_COMBO_RAINBOW:
+        turns = &battleCtx->rainbowTurns[side];
+        script = subscript_rainbow_start;
+        break;
+    case PLEDGE_COMBO_SEA_OF_FIRE:
+        side ^= 1;
+        turns = &battleCtx->seaOfFireTurns[side];
+        script = subscript_sea_of_fire_start;
+        break;
+    default:
+        side ^= 1;
+        turns = &battleCtx->swampTurns[side];
+        script = subscript_swamp_start;
+        break;
+    }
+
+    if (*turns) {
+        return FALSE;
+    }
+
+    *turns = 4;
+    battleCtx->msgBattlerTemp = BattleSystem_SideToBattler(battleSys, battleCtx, side);
+    LOAD_SUBSEQ(script);
+    battleCtx->commandNext = battleCtx->command;
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    return TRUE;
+}
+
 static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     switch (battleCtx->beforeMoveCheckState) {
@@ -3425,6 +3569,11 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
         }
 
         battleCtx->beforeMoveCheckState++;
+
+        if (BattleControllerPlayer_PledgeWaitsForAlly(battleSys, battleCtx) == TRUE) {
+            battleCtx->beforeMoveCheckState = BEFORE_MOVE_START;
+            return;
+        }
 
     case BEFORE_MOVE_STATE_CHECK_TARGET_EXISTS:
         if (BattleControllerPlayer_HasNoTarget(battleSys, battleCtx) == TRUE) {
@@ -3480,6 +3629,11 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
             && battleCtx->moveType == TYPE_NORMAL
             && CURRENT_MOVE_DATA.type == TYPE_NORMAL) {
             battleCtx->moveType = TYPE_ELECTRIC;
+        }
+
+        // Expansion: a combined Pledge takes the type of the combination
+        if (Battler_PledgeCombination(battleCtx, battleCtx->attacker, battleCtx->moveCur) != PLEDGE_COMBO_NONE) {
+            battleCtx->moveType = Pledge_CombinationType(Battler_PledgeCombination(battleCtx, battleCtx->attacker, battleCtx->moveCur));
         }
 
         // Electrify overrides every other type change
@@ -4218,6 +4372,10 @@ static void BattleControllerPlayer_RoundMoveUpOtherUsers(BattleSystem *battleSys
 
 static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, BattleContext *battleCtx)
 {
+    if (BattleControllerPlayer_PledgeCombinationEffect(battleSys, battleCtx) == TRUE) {
+        return;
+    }
+
     u8 itemEffect = Battler_HeldItemEffect(battleCtx, battleCtx->attacker);
 
     if ((battleCtx->battleStatusMask & SYSCTL_FIRST_OF_MULTI_TURN)
@@ -4304,6 +4462,7 @@ static void BattleControllerPlayer_MoveEnd(BattleSystem *battleSys, BattleContex
         }
 
         BattleControllerPlayer_ClearFlags(battleSys, battleCtx);
+        battleCtx->pledgeCombo[battleCtx->attacker] = MOVE_NONE; // Expansion: Pledge
 
         // Expansion: Instruct, the target uses its last move again (PP included) before the
         // turn goes on; the Instruct user's action ends after that move

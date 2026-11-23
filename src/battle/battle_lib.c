@@ -1283,6 +1283,10 @@ u8 BattleSystem_CompareBattlerSpeed(BattleSystem *battleSys, BattleContext *batt
         battler1Speed *= 2;
     }
 
+    if (battleCtx->swampTurns[BattleSystem_GetBattlerSide(battleSys, battler1)]) { // Expansion: Swamp
+        battler1Speed /= 4;
+    }
+
     if (battler1ItemEffect == HOLD_EFFECT_SOMETIMES_PRIORITY) {
         if (battleCtx->speedRand[battler1] % (100 / battler1ItemParam) == 0) {
             battler1QuickClaw = 1;
@@ -1347,6 +1351,10 @@ u8 BattleSystem_CompareBattlerSpeed(BattleSystem *battleSys, BattleContext *batt
 
     if (battleCtx->sideConditionsMask[BattleSystem_GetBattlerSide(battleSys, battler2)] & SIDE_CONDITION_TAILWIND) {
         battler2Speed *= 2;
+    }
+
+    if (battleCtx->swampTurns[BattleSystem_GetBattlerSide(battleSys, battler2)]) { // Expansion: Swamp
+        battler2Speed /= 4;
     }
 
     if (battler2ItemEffect == HOLD_EFFECT_SOMETIMES_PRIORITY) {
@@ -1566,11 +1574,7 @@ BOOL BattleSystem_TriggerSecondaryEffect(BattleSystem *battleSys, BattleContext 
             result = TRUE;
         }
     } else if (battleCtx->sideEffectIndirectFlags & MOVE_SIDE_EFFECT_PROBABILISTIC) {
-        if (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SERENE_GRACE) {
-            effectChance = CURRENT_MOVE_DATA.effectChance * 2;
-        } else {
-            effectChance = CURRENT_MOVE_DATA.effectChance;
-        }
+        effectChance = Battler_EffectChance(battleSys, battleCtx); // Expansion: Serene Grace and Rainbow
 
         GF_ASSERT(effectChance != 0);
 
@@ -1585,11 +1589,7 @@ BOOL BattleSystem_TriggerSecondaryEffect(BattleSystem *battleSys, BattleContext 
 
         result = TRUE;
     } else if (battleCtx->sideEffectIndirectFlags) {
-        if (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SERENE_GRACE) {
-            effectChance = CURRENT_MOVE_DATA.effectChance * 2;
-        } else {
-            effectChance = CURRENT_MOVE_DATA.effectChance;
-        }
+        effectChance = Battler_EffectChance(battleSys, battleCtx); // Expansion: Serene Grace and Rainbow
 
         GF_ASSERT(effectChance != 0);
 
@@ -2659,7 +2659,9 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
 
     movePower = MOVE_DATA(move).power;
 
-    if ((battleCtx->battleStatusMask & SYSCTL_IGNORE_TYPE_CHECKS) == FALSE && MON_HAS_TYPE(attacker, moveType)) {
+    // Expansion: a combined Pledge always gets STAB
+    if ((battleCtx->battleStatusMask & SYSCTL_IGNORE_TYPE_CHECKS) == FALSE
+        && (MON_HAS_TYPE(attacker, moveType) || Battler_PledgeCombination(battleCtx, attacker, move) != PLEDGE_COMBO_NONE)) {
         if (Battler_Ability(battleCtx, attacker) == ABILITY_ADAPTABILITY) {
             damage *= 2;
         } else {
@@ -6822,6 +6824,71 @@ static u16 Expansion_TerrainMovePower(BattleContext *battleCtx, int move, u16 po
     return power;
 }
 
+BOOL Move_IsPledge(u16 move)
+{
+    return move == MOVE_WATER_PLEDGE || move == MOVE_FIRE_PLEDGE || move == MOVE_GRASS_PLEDGE;
+}
+
+int Pledge_Combination(u16 first, u16 second)
+{
+    if (Move_IsPledge(first) == FALSE || Move_IsPledge(second) == FALSE || first == second) {
+        return PLEDGE_COMBO_NONE;
+    }
+
+    if (first != MOVE_GRASS_PLEDGE && second != MOVE_GRASS_PLEDGE) {
+        return PLEDGE_COMBO_RAINBOW;
+    }
+
+    if (first != MOVE_WATER_PLEDGE && second != MOVE_WATER_PLEDGE) {
+        return PLEDGE_COMBO_SEA_OF_FIRE;
+    }
+
+    return PLEDGE_COMBO_SWAMP;
+}
+
+int Pledge_CombinationType(int combo)
+{
+    switch (combo) {
+    case PLEDGE_COMBO_RAINBOW:
+        return TYPE_WATER;
+    case PLEDGE_COMBO_SEA_OF_FIRE:
+        return TYPE_FIRE;
+    default:
+        return TYPE_GRASS;
+    }
+}
+
+/**
+ * @brief The combination this battler's current Pledge is part of (as the second one of the pair).
+ */
+int Battler_PledgeCombination(BattleContext *battleCtx, int battler, u16 move)
+{
+    if (Move_IsPledge(move) == FALSE || battleCtx->pledgeCombo[battler] == MOVE_NONE) {
+        return PLEDGE_COMBO_NONE;
+    }
+
+    return Pledge_Combination(battleCtx->pledgeCombo[battler], move);
+}
+
+/**
+ * @brief The current move's secondary effect chance: doubled by Serene Grace and by a Rainbow on the
+ * attacker's side (both stack).
+ */
+int Battler_EffectChance(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int effectChance = CURRENT_MOVE_DATA.effectChance;
+
+    if (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SERENE_GRACE) {
+        effectChance *= 2;
+    }
+
+    if (battleCtx->rainbowTurns[BattleSystem_GetBattlerSide(battleSys, battleCtx->attacker)]) {
+        effectChance *= 2;
+    }
+
+    return effectChance;
+}
+
 static u16 Expansion_ModifyMovePower(BattleContext *battleCtx, u32 fieldConditions, int move, u16 power, int attacker, int defender)
 {
     u16 attackerSpeed, defenderSpeed;
@@ -6851,6 +6918,12 @@ static u16 Expansion_ModifyMovePower(BattleContext *battleCtx, u32 fieldConditio
     case MOVE_POWER_TRIP:
     case MOVE_STORED_POWER:
         return 20 + 20 * Battler_PositiveStatBoosts(battleCtx, attacker);
+
+    // a Pledge combined with the ally's one
+    case MOVE_WATER_PLEDGE:
+    case MOVE_FIRE_PLEDGE:
+    case MOVE_GRASS_PLEDGE:
+        return Battler_PledgeCombination(battleCtx, attacker, move) != PLEDGE_COMBO_NONE ? 150 : power;
 
     // Round is doubled if Round was already used this turn (the later users are moved up right after it)
     case MOVE_ROUND:

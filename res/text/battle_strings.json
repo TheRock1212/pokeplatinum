@@ -11045,6 +11045,167 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1852",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is waiting\n",
+        "for {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1853",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is waiting\n",
+        "for the wild {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1854",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is waiting\n",
+        "for the opposing {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1855",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} is waiting\n",
+        "for {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1856",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} is waiting\n",
+        "for the wild {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1857",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} is waiting\n",
+        "for {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1858",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} is waiting\n",
+        "for the opposing {STRVAR_1 1, 1, 0}’s move..."
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1859",
+      "en_US": [
+        "The two moves have become one!\n",
+        "It’s a combined move!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1860",
+      "en_US": [
+        "A rainbow appeared in the sky\n",
+        "on your team’s side!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1861",
+      "en_US": [
+        "A rainbow appeared in the sky\n",
+        "on the opposing team’s side!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1862",
+      "en_US": [
+        "The rainbow on your team’s\n",
+        "side disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1863",
+      "en_US": [
+        "The rainbow on the opposing\n",
+        "team’s side disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1864",
+      "en_US": [
+        "A sea of fire enveloped\n",
+        "your team!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1865",
+      "en_US": [
+        "A sea of fire enveloped\n",
+        "the opposing team!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1866",
+      "en_US": [
+        "The sea of fire around\n",
+        "your team disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1867",
+      "en_US": [
+        "The sea of fire around\n",
+        "the opposing team disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1868",
+      "en_US": [
+        "A swamp enveloped\n",
+        "your team!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1869",
+      "en_US": [
+        "A swamp enveloped\n",
+        "the opposing team!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1870",
+      "en_US": [
+        "The swamp around your\n",
+        "team disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1871",
+      "en_US": [
+        "The swamp around the opposing\n",
+        "team disappeared!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1872",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} was hurt by\n",
+        "the sea of fire!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1873",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} was hurt by\n",
+        "the sea of fire!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1874",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} was hurt by\n",
+        "the sea of fire!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

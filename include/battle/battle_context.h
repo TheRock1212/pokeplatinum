@@ -335,6 +335,10 @@ struct BattleContext {
     u8 echoedVoiceUsedThisTurn : 1;
     u8 echoedVoiceCounter : 3; // expansion: consecutive turns Echoed Voice was used before this one
     u8 padding_turnMoveTracking : 3;
+    u16 pledgeCombo[MAX_BATTLERS]; // expansion: the ally's Pledge this battler's Pledge is combined with this turn
+    u8 rainbowTurns[NUM_BATTLE_SIDES]; // expansion: Water + Fire Pledge
+    u8 seaOfFireTurns[NUM_BATTLE_SIDES]; // expansion: Fire + Grass Pledge
+    u8 swampTurns[NUM_BATTLE_SIDES]; // expansion: Grass + Water Pledge
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H
