@@ -339,6 +339,8 @@ struct BattleContext {
     u8 rainbowTurns[NUM_BATTLE_SIDES]; // expansion: Water + Fire Pledge
     u8 seaOfFireTurns[NUM_BATTLE_SIDES]; // expansion: Fire + Grass Pledge
     u8 swampTurns[NUM_BATTLE_SIDES]; // expansion: Grass + Water Pledge
+    u8 statRaisedThisTurn; // expansion: bit per battler, a stat stage rose this turn (Burning Jealousy, Alluring Voice)
+    u8 rageFistHits[MAX_BATTLERS][MAX_PARTY_SIZE]; // expansion: per party and slot, times hit by an attack (max 6)
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

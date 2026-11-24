@@ -1500,5 +1500,6 @@ int Pledge_Combination(u16 first, u16 second);
 int Pledge_CombinationType(int combo);
 int Battler_PledgeCombination(BattleContext *battleCtx, int battler, u16 move);
 int Battler_EffectChance(BattleSystem *battleSys, BattleContext *battleCtx);
+u8 *Battler_RageFistHits(BattleSystem *battleSys, BattleContext *battleCtx, int battler);
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_LIB_H

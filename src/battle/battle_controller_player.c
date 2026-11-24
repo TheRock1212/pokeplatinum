@@ -121,6 +121,8 @@ static BOOL BattleControllerPlayer_TriggerAfterMoveHitEffects(BattleSystem *batt
 static BOOL BattleControllerPlayer_CriticalMessage(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_FollowupMessage(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleContext *battleCtx);
+static void BattleControllerPlayer_CountRageFistHit(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_ToggleSemiInvulnMons(BattleSystem *battleSys, BattleContext *battleCtx);
 static void BattleControllerPlayer_InitAI(BattleSystem *battleSys, BattleContext *battleCtx);
@@ -2062,6 +2064,7 @@ static void BattleControllerPlayer_TurnEnd(BattleSystem *battleSys, BattleContex
         battleCtx->pledgeCombo[i] = MOVE_NONE;
     }
     battleCtx->roundUsedThisTurn = FALSE;
+    battleCtx->statRaisedThisTurn = 0;
     if (battleCtx->echoedVoiceUsedThisTurn) {
         if (battleCtx->echoedVoiceCounter < 4) {
             battleCtx->echoedVoiceCounter++;
@@ -3882,6 +3885,7 @@ enum AfterMoveMessageState {
     ONE_HIT_TRIGGER_SECONDARY,
     ONE_HIT_FORM_CHANGE,
     ONE_HIT_RAGE,
+    ONE_HIT_EERIE_SPELL,
     ONE_HIT_TRIGGER_ABILITY,
     ONE_HIT_EXTRA_FLINCH,
 
@@ -3936,7 +3940,14 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
 
         case ONE_HIT_RAGE:
             battleCtx->afterMoveMessageState++;
+            BattleControllerPlayer_CountRageFistHit(battleSys, battleCtx);
             if (BattleControllerPlayer_RageBuilding(battleSys, battleCtx) == TRUE) {
+                return;
+            }
+
+        case ONE_HIT_EERIE_SPELL:
+            battleCtx->afterMoveMessageState++;
+            if (BattleControllerPlayer_EerieSpell(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -3996,6 +4007,7 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
 
         case MULTI_HIT_RAGE:
             battleCtx->afterMoveMessageState++;
+            BattleControllerPlayer_CountRageFistHit(battleSys, battleCtx);
             if (BattleControllerPlayer_RageBuilding(battleSys, battleCtx) == TRUE) {
                 return;
             }
@@ -5105,6 +5117,56 @@ static BOOL BattleControllerPlayer_FollowupMessage(BattleSystem *battleSys, Batt
  * @param battleCtx
  * @return TRUE if the subroutine was loaded for execution; FALSE otherwise.
  */
+/**
+ * @brief Expansion: Rage Fist counts every hit an attack lands on the Pokémon itself (not its substitute).
+ */
+static void BattleControllerPlayer_CountRageFistHit(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    if (battleCtx->defender == BATTLER_NONE
+        || battleCtx->defender == battleCtx->attacker
+        || (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken == 0 && DEFENDER_SELF_TURN_FLAGS.specialDamageTaken == 0)
+        || Battler_SubstituteWasHit(battleCtx, battleCtx->defender)) {
+        return;
+    }
+
+    u8 *hits = Battler_RageFistHits(battleSys, battleCtx, battleCtx->defender);
+    if (*hits < 6) {
+        (*hits)++;
+    }
+}
+
+/**
+ * @brief Expansion: Eerie Spell, the target's last move loses 3 PP (a secondary effect).
+ */
+static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    if (battleCtx->moveCur != MOVE_EERIE_SPELL
+        || battleCtx->defender == BATTLER_NONE
+        || (battleCtx->moveStatusFlags & MOVE_STATUS_DID_NOT_HIT)
+        || DEFENDING_MON.curHP == 0
+        || Battler_SubstituteWasHit(battleCtx, battleCtx->defender)
+        || Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SHEER_FORCE
+        || DEFENDER_LAST_MOVE == MOVE_NONE) {
+        return FALSE;
+    }
+
+    int slot = Battler_SlotForMove(&DEFENDING_MON, DEFENDER_LAST_MOVE);
+    if (slot == LEARNED_MOVES_MAX || DEFENDING_MON.ppCur[slot] == 0) {
+        return FALSE;
+    }
+
+    int dec = DEFENDING_MON.ppCur[slot] < 3 ? DEFENDING_MON.ppCur[slot] : 3;
+    battleCtx->msgMoveTemp = DEFENDER_LAST_MOVE;
+    battleCtx->msgTemp = dec;
+    DEFENDING_MON.ppCur[slot] -= dec;
+    BattleMon_CopyToParty(battleSys, battleCtx, battleCtx->defender);
+
+    LOAD_SUBSEQ(subscript_eerie_spell);
+    battleCtx->commandNext = battleCtx->command;
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    return TRUE;
+}
+
 static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     BOOL result = FALSE;

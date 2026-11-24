@@ -1588,7 +1588,9 @@ BOOL BattleSystem_TriggerSecondaryEffect(BattleSystem *battleSys, BattleContext 
         }
 
         result = TRUE;
-    } else if (battleCtx->sideEffectIndirectFlags) {
+    } else if (battleCtx->sideEffectIndirectFlags
+        && ((battleCtx->moveCur != MOVE_BURNING_JEALOUSY && battleCtx->moveCur != MOVE_ALLURING_VOICE)
+            || (battleCtx->statRaisedThisTurn & FlagIndex(battleCtx->defender)))) {
         effectChance = Battler_EffectChance(battleSys, battleCtx); // Expansion: Serene Grace and Rainbow
 
         GF_ASSERT(effectChance != 0);
@@ -2749,6 +2751,19 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
             && (*moveStatusMask & MOVE_STATUS_INEFFECTIVE) == FALSE) {
             damage = ApplyTypeMultiplier(battleCtx, attacker, TYPE_MULTI_SUPER_EFF, damage, movePower, moveStatusMask);
             totalMul *= 2;
+        }
+
+        // Expansion: Synchronoise only affects Pokémon that share a type with the user
+        if (move == MOVE_SYNCHRONOISE) {
+            BOOL shared = FALSE;
+            for (int type = TYPE_NORMAL; type < NUM_POKEMON_TYPES; type++) {
+                if (MON_HAS_TYPE(attacker, type) && MON_HAS_TYPE(defender, type)) {
+                    shared = TRUE;
+                }
+            }
+            if (shared == FALSE) {
+                damage = ApplyTypeMultiplier(battleCtx, attacker, TYPE_MULTI_IMMUNE, damage, movePower, moveStatusMask);
+            }
         }
     }
 
@@ -6889,11 +6904,46 @@ int Battler_EffectChance(BattleSystem *battleSys, BattleContext *battleCtx)
     return effectChance;
 }
 
-static u16 Expansion_ModifyMovePower(BattleContext *battleCtx, u32 fieldConditions, int move, u16 power, int attacker, int defender)
+/**
+ * @brief Rage Fist: times this battler's Pokémon was hit by an attack (kept through switches).
+ * Battlers on the same side share a party unless each one has its own (2vs2).
+ */
+u8 *Battler_RageFistHits(BattleSystem *battleSys, BattleContext *battleCtx, int battler)
+{
+    int party = (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_2vs2) ? battler : (battler & 1);
+    return &battleCtx->rageFistHits[party][battleCtx->selectedPartySlot[battler]];
+}
+
+static u16 Expansion_ModifyMovePower(BattleSystem *battleSys, BattleContext *battleCtx, u32 fieldConditions, int move, u16 power, int attacker, int defender)
 {
     u16 attackerSpeed, defenderSpeed;
 
     switch (move) {
+    // Hard Press: 100 at full HP, proportional to the target's remaining HP
+    case MOVE_HARD_PRESS: {
+        int curHP = BattleMon_Get(battleCtx, defender, BATTLEMON_CUR_HP, NULL);
+        int maxHP = BattleMon_Get(battleCtx, defender, BATTLEMON_MAX_HP, NULL);
+        int hardPress = 100 * curHP / maxHP;
+        return hardPress < 1 ? 1 : hardPress;
+    }
+
+    // Last Respects: +50 for each fainted Pokémon in the user's party
+    case MOVE_LAST_RESPECTS: {
+        int fainted = 0;
+        for (int i = 0; i < BattleSystem_GetPartyCount(battleSys, attacker); i++) {
+            Pokemon *mon = BattleSystem_GetPartyPokemon(battleSys, attacker, i);
+            int species = Pokemon_GetValue(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+            if (species != SPECIES_NONE && species != SPECIES_EGG && Pokemon_GetValue(mon, MON_DATA_HP, NULL) == 0) {
+                fainted++;
+            }
+        }
+        return 50 + 50 * fainted;
+    }
+
+    // Rage Fist: +50 for each time the user was hit by an attack (max 6)
+    case MOVE_RAGE_FIST:
+        return 50 + 50 * *Battler_RageFistHits(battleSys, battleCtx, attacker);
+
     case MOVE_ELECTRO_BALL:
         attackerSpeed = BattleMon_Get(battleCtx, attacker, BATTLEMON_SPEED, NULL);
         defenderSpeed = BattleMon_Get(battleCtx, defender, BATTLEMON_SPEED, NULL);
@@ -7061,7 +7111,7 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
         movePower = inPower;
     }
 
-    movePower = Expansion_ModifyMovePower(battleCtx, fieldConditions, move, movePower, attacker, defender);
+    movePower = Expansion_ModifyMovePower(battleSys, battleCtx, fieldConditions, move, movePower, attacker, defender);
 
     if (attackerParams.ability == ABILITY_NORMALIZE) {
         moveType = TYPE_NORMAL;
