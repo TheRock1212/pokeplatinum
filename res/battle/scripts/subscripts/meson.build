@@ -569,6 +569,12 @@ subscript_files = files(
     'subscript_swamp_end.s',
     'subscript_sea_of_fire_damage.s',
     'subscript_eerie_spell.s',
+    'subscript_salt_cure_start.s',
+    'subscript_salt_cure_damage.s',
+    'subscript_syrup_bomb_start.s',
+    'subscript_syrup_bomb_speed.s',
+    'subscript_spectral_thief.s',
+    'subscript_core_enforcer.s',
     'subscript_smack_down.s',
     'subscript_final_gambit.s',
 )

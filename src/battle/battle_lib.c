@@ -2113,6 +2113,13 @@ void BattleSystem_UpdateAfterSwitch(BattleSystem *battleSys, BattleContext *batt
             && battleCtx->battleMons[i].moveEffectsData.octolockedBy == battler) {
             battleCtx->battleMons[i].moveEffectsData.octolocked = FALSE;
         }
+        // so does Syrup Bomb
+        if (battleCtx->syrupBombTurns[i] && battleCtx->syrupBombBy[i] == battler) {
+            battleCtx->syrupBombTurns[i] = 0;
+        }
+        if (i == battler) {
+            battleCtx->syrupBombTurns[i] = 0;
+        }
 
         if (battleCtx->battleMons[i].statusVolatile & (FlagIndex(battler) << VOLATILE_CONDITION_ATTRACT_SHIFT)) {
             battleCtx->battleMons[i].statusVolatile &= FLAG_NEGATE(FlagIndex(battler) << VOLATILE_CONDITION_ATTRACT_SHIFT);
@@ -2198,6 +2205,13 @@ void BattleSystem_CleanupFaintedMon(BattleSystem *battleSys, BattleContext *batt
         if (battleCtx->battleMons[i].moveEffectsData.octolocked
             && battleCtx->battleMons[i].moveEffectsData.octolockedBy == battler) {
             battleCtx->battleMons[i].moveEffectsData.octolocked = FALSE;
+        }
+        // so does Syrup Bomb
+        if (battleCtx->syrupBombTurns[i] && battleCtx->syrupBombBy[i] == battler) {
+            battleCtx->syrupBombTurns[i] = 0;
+        }
+        if (i == battler) {
+            battleCtx->syrupBombTurns[i] = 0;
         }
 
         if ((battleCtx->battleMons[i].statusVolatile & VOLATILE_CONDITION_MEAN_LOOK)
@@ -7077,6 +7091,24 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
     spDefenseStage = BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE_STAGE, NULL) - DEFAULT_STAT_STAGE;
     attackerLevel = BattleMon_Get(battleCtx, attacker, BATTLEMON_LEVEL, NULL);
 
+    // Expansion: Spectral Thief attacks with the target's boosts already stolen
+    if (move == MOVE_SPECTRAL_THIEF) {
+        int stolen = BattleMon_Get(battleCtx, defender, BATTLEMON_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;
+        if (stolen > 0) {
+            attackStage = attackStage + stolen > MAX_STAT_STAGE - DEFAULT_STAT_STAGE ? MAX_STAT_STAGE - DEFAULT_STAT_STAGE : attackStage + stolen;
+        }
+        stolen = BattleMon_Get(battleCtx, defender, BATTLEMON_SP_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;
+        if (stolen > 0) {
+            spAttackStage = spAttackStage + stolen > MAX_STAT_STAGE - DEFAULT_STAT_STAGE ? MAX_STAT_STAGE - DEFAULT_STAT_STAGE : spAttackStage + stolen;
+        }
+        if (defenseStage > 0) {
+            defenseStage = 0;
+        }
+        if (spDefenseStage > 0) {
+            spDefenseStage = 0;
+        }
+    }
+
     attackerParams.species = BattleMon_Get(battleCtx, attacker, BATTLEMON_SPECIES, NULL);
     defenderParams.species = BattleMon_Get(battleCtx, defender, BATTLEMON_SPECIES, NULL);
     attackerParams.curHP = BattleMon_Get(battleCtx, attacker, BATTLEMON_CUR_HP, NULL);
@@ -7571,6 +7603,7 @@ int BattleSystem_CalcCriticalMulti(BattleSystem *battleSys, BattleContext *battl
     effectiveCritStage = (((attackerVolStatus & VOLATILE_CONDITION_FOCUS_ENERGY) != FALSE) * 2)
         + (itemEffect == HOLD_EFFECT_CRITRATE_UP)
         + criticalStage
+        + (battleCtx->moveCur == MOVE_TRIPLE_ARROWS) // Expansion: high critical-hit ratio
         + (attackerAbility == ABILITY_SUPER_LUCK)
         + (battleCtx->battleMons[attacker].moveEffectsData.dragonCheer ? (MON_HAS_TYPE(attacker, TYPE_DRAGON) ? 2 : 1) : 0)
         + (2 * (itemEffect == HOLD_EFFECT_CHANSEY_CRITRATE_UP && attackerSpecies == SPECIES_CHANSEY))

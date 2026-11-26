@@ -62,7 +62,7 @@ typedef struct MoveEffectsData {
     u8 octolocked : 1; // trapped, Def and Sp. Def -1 at the end of each turn
     u8 octolockedBy : 2; // battler that used Octolock
     u8 smackedDown : 1; // grounded by Smack Down / Thousand Arrows until it switches out
-    u8 paddingFlags : 1;
+    u8 saltCured : 1; // Salt Cure: loses 1/8 max HP (1/4 for Water / Steel) at the end of each turn
     u8 laserFocusTurns : 2; // next move is a critical hit (set to 2, counts down at the end of each turn)
     u8 powdered : 1; // Powder: a Fire move this turn explodes instead
     u8 telekinesisTurns : 2; // Telekinesis: Ground moves miss it and every other move hits (3 turns)

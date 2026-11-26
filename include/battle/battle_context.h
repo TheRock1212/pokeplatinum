@@ -341,6 +341,8 @@ struct BattleContext {
     u8 swampTurns[NUM_BATTLE_SIDES]; // expansion: Grass + Water Pledge
     u8 statRaisedThisTurn; // expansion: bit per battler, a stat stage rose this turn (Burning Jealousy, Alluring Voice)
     u8 rageFistHits[MAX_BATTLERS][MAX_PARTY_SIZE]; // expansion: per party and slot, times hit by an attack (max 6)
+    u8 syrupBombTurns[MAX_BATTLERS]; // expansion: Syrup Bomb, Speed -1 at the end of each of the next 3 turns
+    u8 syrupBombBy[MAX_BATTLERS]; // expansion: battler that used Syrup Bomb (ends when it leaves the field)
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

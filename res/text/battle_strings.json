@@ -11206,6 +11206,84 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1875",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is being salt cured!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1876",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} is being salt cured!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1877",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} is being salt cured!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1878",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is hurt by Salt Cure!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1879",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} is hurt by Salt Cure!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1880",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} is hurt by Salt Cure!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1881",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} got covered in sticky\n",
+        "candy syrup!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1882",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} got covered in sticky\n",
+        "candy syrup!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1883",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} got covered in sticky\n",
+        "candy syrup!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1884",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} stole the target’s\n",
+        "boosted stats!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1885",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} stole the target’s\n",
+        "boosted stats!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1886",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} stole the target’s\n",
+        "boosted stats!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

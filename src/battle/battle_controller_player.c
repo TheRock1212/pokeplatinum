@@ -123,6 +123,7 @@ static BOOL BattleControllerPlayer_FollowupMessage(BattleSystem *battleSys, Batt
 static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleContext *battleCtx);
 static void BattleControllerPlayer_CountRageFistHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BattleControllerPlayer_BatchLAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_ToggleSemiInvulnMons(BattleSystem *battleSys, BattleContext *battleCtx);
 static void BattleControllerPlayer_InitAI(BattleSystem *battleSys, BattleContext *battleCtx);
@@ -1408,6 +1409,8 @@ enum MonCondCheckState {
     MON_COND_CHECK_STATE_CURSE,
     MON_COND_CHECK_STATE_BIND,
     MON_COND_CHECK_STATE_OCTOLOCK,
+    MON_COND_CHECK_STATE_SALT_CURE,
+    MON_COND_CHECK_STATE_SYRUP_BOMB,
     MON_COND_CHECK_STATE_BAD_DREAMS,
     MON_COND_CHECK_STATE_UPROAR,
     MON_COND_CHECK_STATE_THRASH,
@@ -1661,6 +1664,37 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
                 battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
 
                 state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_SALT_CURE: // Expansion: 1/8 of max HP (1/4 for Water / Steel types)
+            if (battleCtx->battleMons[battler].moveEffectsData.saltCured
+                && battleCtx->battleMons[battler].curHP
+                && Battler_Ability(battleCtx, battler) != ABILITY_MAGIC_GUARD) {
+                battleCtx->msgBattlerTemp = battler;
+                battleCtx->hpCalcTemp = -BattleSystem_Divide(battleCtx->battleMons[battler].maxHP,
+                    (MON_HAS_TYPE(battler, TYPE_WATER) || MON_HAS_TYPE(battler, TYPE_STEEL)) ? 4 : 8);
+                PrepareSubroutineSequence(battleCtx, subscript_salt_cure_damage);
+                state = STATE_BREAK_OUT;
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_SYRUP_BOMB: // Expansion: Speed -1, coming from the Syrup Bomb user
+            if (battleCtx->syrupBombTurns[battler]) {
+                battleCtx->syrupBombTurns[battler]--;
+                if (battleCtx->battleMons[battler].curHP) {
+                    battleCtx->msgBattlerTemp = battler;
+                    battleCtx->attacker = battleCtx->syrupBombBy[battler];
+                    LOAD_SUBSEQ(subscript_syrup_bomb_speed);
+                    battleCtx->commandNext = battleCtx->command;
+                    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+
+                    state = STATE_BREAK_OUT;
+                }
             }
 
             battleCtx->monConditionCheckState++;
@@ -3290,6 +3324,17 @@ static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys,
         return 0;
     }
 
+    // Expansion: Upper Hand fails unless the target is about to use a priority attack
+    if (move == MOVE_UPPER_HAND) {
+        int targetMove = Battler_SelectedMove(battleCtx, defender);
+        if (battleCtx->battlerActions[defender][BATTLE_ACTION_PICK_COMMAND] == BATTLE_CONTROL_MOVE_END
+            || MOVE_DATA(targetMove).class == CLASS_STATUS
+            || MOVE_DATA(targetMove).priority <= 0) {
+            battleCtx->moveStatusFlags |= MOVE_STATUS_FAILED;
+            return 0;
+        }
+    }
+
     if (battleCtx->turnFlags[defender].protecting
         && Expansion_ProtectionBlocksMove(battleSys, battleCtx, attacker, defender, move)
         && (move != MOVE_CURSE || Move_IsGhostCurse(battleCtx, move, attacker) == TRUE) // Ghost-Curse can be Protected
@@ -3886,6 +3931,7 @@ enum AfterMoveMessageState {
     ONE_HIT_FORM_CHANGE,
     ONE_HIT_RAGE,
     ONE_HIT_EERIE_SPELL,
+    ONE_HIT_BATCH_L,
     ONE_HIT_TRIGGER_ABILITY,
     ONE_HIT_EXTRA_FLINCH,
 
@@ -3948,6 +3994,12 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
         case ONE_HIT_EERIE_SPELL:
             battleCtx->afterMoveMessageState++;
             if (BattleControllerPlayer_EerieSpell(battleSys, battleCtx) == TRUE) {
+                return;
+            }
+
+        case ONE_HIT_BATCH_L:
+            battleCtx->afterMoveMessageState++;
+            if (BattleControllerPlayer_BatchLAfterHit(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -5167,6 +5219,77 @@ static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleCon
     return TRUE;
 }
 
+/**
+ * @brief Expansion: after the hit of Spectral Thief (steals the target's boosts), Core Enforcer
+ * (suppresses the ability of a target that already acted, also through a substitute), Salt Cure and
+ * Syrup Bomb (secondary effects).
+ */
+static BOOL BattleControllerPlayer_BatchLAfterHit(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int defender = battleCtx->defender;
+    int move = battleCtx->moveCur;
+
+    if ((move != MOVE_SPECTRAL_THIEF && move != MOVE_CORE_ENFORCER && move != MOVE_SALT_CURE && move != MOVE_SYRUP_BOMB)
+        || defender == BATTLER_NONE
+        || (battleCtx->moveStatusFlags & MOVE_STATUS_DID_NOT_HIT)) {
+        return FALSE;
+    }
+
+    if (move == MOVE_SPECTRAL_THIEF) {
+        BOOL stolen = FALSE;
+        for (int stat = BATTLE_STAT_ATTACK; stat < NUM_BOOSTABLE_STATS; stat++) {
+            int boost = battleCtx->battleMons[defender].statBoosts[stat] - 6;
+            if (boost > 0) {
+                battleCtx->battleMons[battleCtx->attacker].statBoosts[stat] += boost;
+                if (battleCtx->battleMons[battleCtx->attacker].statBoosts[stat] > 12) {
+                    battleCtx->battleMons[battleCtx->attacker].statBoosts[stat] = 12;
+                }
+                battleCtx->battleMons[defender].statBoosts[stat] = 6;
+                stolen = TRUE;
+            }
+        }
+        if (stolen == FALSE) {
+            return FALSE;
+        }
+        battleCtx->statRaisedThisTurn |= FlagIndex(battleCtx->attacker);
+        LOAD_SUBSEQ(subscript_spectral_thief);
+    } else if (move == MOVE_CORE_ENFORCER) {
+        if (DEFENDING_MON.curHP == 0
+            || (DEFENDING_MON.moveEffectsMask & MOVE_EFFECT_ABILITY_SUPPRESSED)
+            || DEFENDING_MON.ability == ABILITY_MULTITYPE
+            || DEFENDER_ACTION[BATTLE_ACTION_PICK_COMMAND] != BATTLE_CONTROL_MOVE_END) {
+            return FALSE;
+        }
+        LOAD_SUBSEQ(subscript_core_enforcer);
+    } else {
+        if (DEFENDING_MON.curHP == 0
+            || (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken == 0 && DEFENDER_SELF_TURN_FLAGS.specialDamageTaken == 0)
+            || Battler_SubstituteWasHit(battleCtx, defender)
+            || Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SHEER_FORCE
+            || Battler_IgnorableAbility(battleCtx, battleCtx->attacker, defender, ABILITY_SHIELD_DUST)) {
+            return FALSE;
+        }
+        if (move == MOVE_SALT_CURE) {
+            if (DEFENDING_MON.moveEffectsData.saltCured) {
+                return FALSE;
+            }
+            DEFENDING_MON.moveEffectsData.saltCured = TRUE;
+            LOAD_SUBSEQ(subscript_salt_cure_start);
+        } else {
+            if (battleCtx->syrupBombTurns[defender]) {
+                return FALSE;
+            }
+            battleCtx->syrupBombTurns[defender] = 3;
+            battleCtx->syrupBombBy[defender] = battleCtx->attacker;
+            LOAD_SUBSEQ(subscript_syrup_bomb_start);
+        }
+    }
+
+    battleCtx->commandNext = battleCtx->command;
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    return TRUE;
+}
+
 static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     BOOL result = FALSE;
@@ -5211,6 +5334,23 @@ static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, Bat
         && (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken || DEFENDER_SELF_TURN_FLAGS.specialDamageTaken)
         && (BattleSystem_RandNext(battleSys) % 100) < itemPower
         && (CURRENT_MOVE_DATA.flags & MOVE_FLAG_TRIGGERS_KINGS_ROCK)
+        && DEFENDING_MON.curHP) {
+        battleCtx->sideEffectMon = battleCtx->defender;
+        battleCtx->sideEffectType = SIDE_EFFECT_TYPE_INDIRECT;
+
+        LOAD_SUBSEQ(subscript_flinch_mon);
+        battleCtx->commandNext = battleCtx->command;
+        battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+
+        result = TRUE;
+    } else if (battleCtx->defender != BATTLER_NONE // Expansion: Triple Arrows, 30% chance to flinch (a secondary effect)
+        && battleCtx->moveCur == MOVE_TRIPLE_ARROWS
+        && (battleCtx->moveStatusFlags & MOVE_STATUS_NO_EFFECTS) == FALSE
+        && (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken || DEFENDER_SELF_TURN_FLAGS.specialDamageTaken)
+        && Battler_SubstituteWasHit(battleCtx, battleCtx->defender) == FALSE
+        && Battler_Ability(battleCtx, battleCtx->attacker) != ABILITY_SHEER_FORCE
+        && Battler_IgnorableAbility(battleCtx, battleCtx->attacker, battleCtx->defender, ABILITY_SHIELD_DUST) == FALSE
+        && (BattleSystem_RandNext(battleSys) % 100) < (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SERENE_GRACE ? 60 : 30)
         && DEFENDING_MON.curHP) {
         battleCtx->sideEffectMon = battleCtx->defender;
         battleCtx->sideEffectType = SIDE_EFFECT_TYPE_INDIRECT;
