@@ -2117,6 +2117,14 @@ void BattleSystem_UpdateAfterSwitch(BattleSystem *battleSys, BattleContext *batt
         if (battleCtx->syrupBombTurns[i] && battleCtx->syrupBombBy[i] == battler) {
             battleCtx->syrupBombTurns[i] = 0;
         }
+        // Sky Drop: the held Pokémon is freed at the end of the turn (it must reappear)
+        if (battleCtx->skyDropTarget[i] == battler + 1) {
+            battleCtx->skyDropTarget[i] = 0;
+        }
+        if (i == battler) {
+            battleCtx->skyDropHolder[i] = 0;
+            battleCtx->skyDropTarget[i] = 0;
+        }
         if (i == battler) {
             battleCtx->syrupBombTurns[i] = 0;
         }
@@ -2209,6 +2217,14 @@ void BattleSystem_CleanupFaintedMon(BattleSystem *battleSys, BattleContext *batt
         // so does Syrup Bomb
         if (battleCtx->syrupBombTurns[i] && battleCtx->syrupBombBy[i] == battler) {
             battleCtx->syrupBombTurns[i] = 0;
+        }
+        // Sky Drop: the held Pokémon is freed at the end of the turn (it must reappear)
+        if (battleCtx->skyDropTarget[i] == battler + 1) {
+            battleCtx->skyDropTarget[i] = 0;
+        }
+        if (i == battler) {
+            battleCtx->skyDropHolder[i] = 0;
+            battleCtx->skyDropTarget[i] = 0;
         }
         if (i == battler) {
             battleCtx->syrupBombTurns[i] = 0;
@@ -3392,6 +3408,7 @@ BOOL Battler_IsTrappedMsg(BattleSystem *battleSys, BattleContext *battleCtx, int
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
         || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
         || battleCtx->battleMons[battler].moveEffectsData.octolocked
+        || battleCtx->skyDropHolder[battler]
         || (battleCtx->fieldConditions2Mask & (FIELD_CONDITION_2_FAIRY_LOCK_START | FIELD_CONDITION_2_FAIRY_LOCK))) {
         if (msgOut == NULL) {
             return TRUE;
@@ -5704,6 +5721,7 @@ BOOL Battler_IsTrapped(BattleSystem *battleSys, BattleContext *battleCtx, int ba
     if ((battleCtx->battleMons[battler].statusVolatile & VOLATILE_CONDITION_TRAPPED)
         || (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_INGRAIN)
         || battleCtx->battleMons[battler].moveEffectsData.octolocked
+        || battleCtx->skyDropHolder[battler]
         || (battleCtx->fieldConditions2Mask & (FIELD_CONDITION_2_FAIRY_LOCK_START | FIELD_CONDITION_2_FAIRY_LOCK))) {
         result = TRUE;
     }

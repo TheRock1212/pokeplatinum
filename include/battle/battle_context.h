@@ -67,7 +67,10 @@ typedef struct TurnFlags {
     u32 fleeing : 2;
     u32 enduring : 1;
     u32 protectedByAlly : 1; // expansion: protecting comes from the partner's Wide Guard, Quick Guard, ...
-    u32 padding00_0A : 21;
+    u32 beakBlastCharging : 1; // expansion: Beak Blast announced and not used yet, contact burns the attacker
+    u32 shellTrapSet : 1; // expansion: Shell Trap set and not used yet
+    u32 shellTrapTriggered : 1; // expansion: hit by a physical move from an opponent this turn
+    u32 padding00_0A : 18;
 
     int physicalDamageTakenFrom[MAX_BATTLERS];
     int physicalDamageLastAttacker;
@@ -343,6 +346,8 @@ struct BattleContext {
     u8 rageFistHits[MAX_BATTLERS][MAX_PARTY_SIZE]; // expansion: per party and slot, times hit by an attack (max 6)
     u8 syrupBombTurns[MAX_BATTLERS]; // expansion: Syrup Bomb, Speed -1 at the end of each of the next 3 turns
     u8 syrupBombBy[MAX_BATTLERS]; // expansion: battler that used Syrup Bomb (ends when it leaves the field)
+    u8 skyDropHolder[MAX_BATTLERS]; // expansion: Sky Drop, 1 + the battler holding this one in the sky (0: none)
+    u8 skyDropTarget[MAX_BATTLERS]; // expansion: Sky Drop, 1 + the battler this one holds in the sky (0: none)
 };
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_CONTEXT_H

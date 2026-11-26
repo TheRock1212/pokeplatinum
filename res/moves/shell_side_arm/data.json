@@ -13,7 +13,7 @@
     "accuracy": 100,
     "pp": 10,
     "effect": {
-        "type": "BATTLE_EFFECT_HIT",
+        "type": "BATTLE_EFFECT_POISON_HIT",
         "chance": 20
     },
     "range": "RANGE_SINGLE_TARGET",

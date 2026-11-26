@@ -11284,6 +11284,151 @@
       ]
     },
     {
+      "id": "BattleStrings_Text_HgEngine1887",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} started heating up its beak!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1888",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} started heating up its beak!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1889",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} started heating up its beak!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1890",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} set a shell trap!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1891",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} set a shell trap!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1892",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} set a shell trap!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1893",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s shell trap didn’t work!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1894",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s shell trap didn’t work!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1895",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0}’s shell trap didn’t work!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1896",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} took\n",
+        "{STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1897",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} took\n",
+        "the wild {STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1898",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} took\n",
+        "the opposing {STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1899",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} took\n",
+        "{STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1900",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} took\n",
+        "the wild {STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1901",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} took\n",
+        "{STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1902",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} took\n",
+        "the opposing {STRVAR_1 1, 1, 0} into the sky!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1903",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} is too heavy\n",
+        "to be lifted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1904",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} is too heavy\n",
+        "to be lifted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1905",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} is too heavy\n",
+        "to be lifted!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1906",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} was freed\n",
+        "from the Sky Drop!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1907",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} was freed\n",
+        "from the Sky Drop!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_HgEngine1908",
+      "en_US": [
+        "The opposing {STRVAR_1 1, 0, 0} was freed\n",
+        "from the Sky Drop!"
+      ]
+    },
+    {
       "id": "BattleStrings_Text_SnowContinuesToFall",
       "en_US": [
         "Snow continues to fall."

@@ -124,6 +124,7 @@ static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleC
 static void BattleControllerPlayer_CountRageFistHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_BatchLAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BattleControllerPlayer_BatchMAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_ToggleSemiInvulnMons(BattleSystem *battleSys, BattleContext *battleCtx);
 static void BattleControllerPlayer_InitAI(BattleSystem *battleSys, BattleContext *battleCtx);
@@ -836,6 +837,26 @@ static void BattleControllerPlayer_CheckPreMoveActions(BattleSystem *battleSys, 
 
                     return;
                 }
+
+                // Expansion: Beak Blast heats up, Shell Trap is set
+                if ((Battler_SelectedMove(battleCtx, battler) == MOVE_BEAK_BLAST || Battler_SelectedMove(battleCtx, battler) == MOVE_SHELL_TRAP)
+                    && Battler_CheckTruant(battleCtx, battler) == FALSE
+                    && battleCtx->turnFlags[battler].struggling == FALSE) {
+                    BattleController_EmitClearMessageBox(battleSys);
+                    battleCtx->msgBattlerTemp = battler;
+
+                    if (Battler_SelectedMove(battleCtx, battler) == MOVE_BEAK_BLAST) {
+                        battleCtx->turnFlags[battler].beakBlastCharging = TRUE;
+                        LOAD_SUBSEQ(subscript_beak_blast_heat);
+                    } else {
+                        battleCtx->turnFlags[battler].shellTrapSet = TRUE;
+                        LOAD_SUBSEQ(subscript_shell_trap_set);
+                    }
+                    battleCtx->commandNext = battleCtx->command;
+                    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+
+                    return;
+                }
             }
 
             battleCtx->turnStartCheckTemp = 0;
@@ -1411,6 +1432,7 @@ enum MonCondCheckState {
     MON_COND_CHECK_STATE_OCTOLOCK,
     MON_COND_CHECK_STATE_SALT_CURE,
     MON_COND_CHECK_STATE_SYRUP_BOMB,
+    MON_COND_CHECK_STATE_SKY_DROP,
     MON_COND_CHECK_STATE_BAD_DREAMS,
     MON_COND_CHECK_STATE_UPROAR,
     MON_COND_CHECK_STATE_THRASH,
@@ -1694,6 +1716,31 @@ static void BattleControllerPlayer_CheckMonConditions(BattleSystem *battleSys, B
                     battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
 
                     state = STATE_BREAK_OUT;
+                }
+            }
+
+            battleCtx->monConditionCheckState++;
+            break;
+
+        case MON_COND_CHECK_STATE_SKY_DROP: // Expansion: the holder fainted, left or couldn't finish Sky Drop
+            if (battleCtx->skyDropHolder[battler]) {
+                int holder = battleCtx->skyDropHolder[battler] - 1;
+                if (battleCtx->battleMons[holder].curHP == 0
+                    || (battleCtx->battleMons[holder].statusVolatile & VOLATILE_CONDITION_MOVE_LOCKED) == FALSE
+                    || battleCtx->skyDropTarget[holder] != battler + 1) {
+                    if (battleCtx->skyDropTarget[holder] == battler + 1) {
+                        battleCtx->skyDropTarget[holder] = 0;
+                    }
+                    battleCtx->skyDropHolder[battler] = 0;
+                    battleCtx->battleMons[battler].moveEffectsMask &= ~MOVE_EFFECT_AIRBORNE;
+                    if (battleCtx->battleMons[battler].curHP) {
+                        battleCtx->msgBattlerTemp = battler;
+                        LOAD_SUBSEQ(subscript_sky_drop_freed);
+                        battleCtx->commandNext = battleCtx->command;
+                        battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+
+                        state = STATE_BREAK_OUT;
+                    }
                 }
             }
 
@@ -3566,8 +3613,74 @@ static BOOL BattleControllerPlayer_PledgeCombinationEffect(BattleSystem *battleS
     return TRUE;
 }
 
+static u32 BattleControllerPlayer_StagedStat(u32 stat, int stage)
+{
+    if (stage >= 6) {
+        return stat * (2 + stage - 6) / 2;
+    }
+    return stat * 2 / (2 + 6 - stage);
+}
+
+/**
+ * @brief Expansion: Shell Side Arm is physical (and makes contact) when that deals more damage to the target.
+ * The choice is written into the move table, so everything that reads the class or the contact flag agrees.
+ */
+static void BattleControllerPlayer_ShellSideArmSplit(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int attacker = battleCtx->attacker;
+    int defender = battleCtx->defender;
+
+    if (battleCtx->moveCur != MOVE_SHELL_SIDE_ARM || defender == BATTLER_NONE) {
+        return;
+    }
+    u32 atk = BattleControllerPlayer_StagedStat(BattleMon_Get(battleCtx, attacker, BATTLEMON_ATTACK, NULL), BattleMon_Get(battleCtx, attacker, BATTLEMON_ATTACK_STAGE, NULL));
+    u32 spAtk = BattleControllerPlayer_StagedStat(BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK, NULL), BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK_STAGE, NULL));
+    u32 def = BattleControllerPlayer_StagedStat(BattleMon_Get(battleCtx, defender, BATTLEMON_DEFENSE, NULL), BattleMon_Get(battleCtx, defender, BATTLEMON_DEFENSE_STAGE, NULL));
+    u32 spDef = BattleControllerPlayer_StagedStat(BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE, NULL), BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE_STAGE, NULL));
+    u32 physical = atk * (spDef ? spDef : 1);
+    u32 special = spAtk * (def ? def : 1);
+
+    if (physical > special || (physical == special && (BattleSystem_RandNext(battleSys) & 1))) {
+        MOVE_DATA(MOVE_SHELL_SIDE_ARM).class = CLASS_PHYSICAL;
+        MOVE_DATA(MOVE_SHELL_SIDE_ARM).flags |= MOVE_FLAG_MAKES_CONTACT;
+    } else {
+        MOVE_DATA(MOVE_SHELL_SIDE_ARM).class = CLASS_SPECIAL;
+        MOVE_DATA(MOVE_SHELL_SIDE_ARM).flags &= ~MOVE_FLAG_MAKES_CONTACT;
+    }
+}
+
+/**
+ * @brief Expansion: Sky Drop's second turn drops the held target (Flying types are unaffected).
+ */
+static void BattleControllerPlayer_SkyDropRelease(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int attacker = battleCtx->attacker;
+
+    if (battleCtx->moveCur != MOVE_SKY_DROP
+        || (ATTACKING_MON.statusVolatile & VOLATILE_CONDITION_MOVE_LOCKED) == FALSE
+        || battleCtx->skyDropTarget[attacker] == 0) {
+        return;
+    }
+    int target = battleCtx->skyDropTarget[attacker] - 1;
+    battleCtx->skyDropTarget[attacker] = 0;
+    battleCtx->skyDropHolder[target] = 0;
+    battleCtx->battleMons[target].moveEffectsMask &= ~MOVE_EFFECT_AIRBORNE;
+    battleCtx->defender = target;
+    if (MON_HAS_TYPE(target, TYPE_FLYING)) {
+        // the user comes back down too: it reappears with the target at the end of the move
+        ATTACKING_MON.moveEffectsMask &= ~MOVE_EFFECT_SEMI_INVULNERABLE;
+        battleCtx->moveStatusFlags |= MOVE_STATUS_INEFFECTIVE;
+    }
+}
+
 static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleContext *battleCtx)
 {
+    // Expansion: a Pokémon held in the sky by Sky Drop can't move
+    if (battleCtx->beforeMoveCheckState == BEFORE_MOVE_STATE_QUICK_CLAW && battleCtx->skyDropHolder[battleCtx->attacker]) {
+        battleCtx->command = BATTLE_CONTROL_MOVE_END;
+        return;
+    }
+
     switch (battleCtx->beforeMoveCheckState) {
     case BEFORE_MOVE_STATE_QUICK_CLAW:
         BattleControllerPlayer_LoadQuickClawCheck(battleSys, battleCtx);
@@ -3580,6 +3693,16 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
             return;
         }
         battleCtx->beforeMoveCheckState++;
+
+        // Expansion: Shell Trap does nothing unless a physical move from an opponent hit the user this turn
+        if (battleCtx->moveCur == MOVE_SHELL_TRAP && ATTACKER_TURN_FLAGS.shellTrapTriggered == FALSE) {
+            ATTACKER_TURN_FLAGS.shellTrapSet = FALSE;
+            LOAD_SUBSEQ(subscript_shell_trap_fail);
+            battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+            battleCtx->commandNext = BATTLE_CONTROL_MOVE_END;
+            battleCtx->beforeMoveCheckState = BEFORE_MOVE_START;
+            return;
+        }
 
     case BEFORE_MOVE_STATE_CHECK_OBEDIENCE:
         int result;
@@ -3655,6 +3778,9 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
             return;
         }
     }
+
+    BattleControllerPlayer_SkyDropRelease(battleSys, battleCtx);
+    BattleControllerPlayer_ShellSideArmSplit(battleSys, battleCtx);
 
     if (battleCtx->moveStatusFlags & MOVE_STATUS_NO_EFFECTS) {
         battleCtx->command = BATTLE_CONTROL_MOVE_FAILED;
@@ -3804,6 +3930,24 @@ static void BattleControllerPlayer_CheckMoveFailure(BattleSystem *battleSys, Bat
         LOAD_SUBSEQ(subscript_missed);
         battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
         battleCtx->commandNext = BATTLE_CONTROL_LOOP_FAINTED; // crash damage can kill
+    } else if (battleCtx->moveCur == MOVE_SKY_DROP
+        && (battleCtx->battleStatusMask & SYSCTL_LAST_OF_MULTI_TURN) == FALSE // set on the second turn by the effect script
+        && battleCtx->defender != BATTLER_NONE) {
+        // Expansion: Sky Drop's first turn lifts the target instead of hitting it
+        if (DEFENDING_MON.weight >= 2000) {
+            LOAD_SUBSEQ(subscript_sky_drop_too_heavy);
+            battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
+        } else if (DEFENDING_MON.statusVolatile & VOLATILE_CONDITION_SUBSTITUTE) {
+            battleCtx->moveStatusFlags |= MOVE_STATUS_FAILED;
+            LOAD_SUBSEQ(subscript_missed);
+            battleCtx->commandNext = BATTLE_CONTROL_LOOP_FAINTED;
+        } else {
+            battleCtx->skyDropHolder[battleCtx->defender] = battleCtx->attacker + 1;
+            battleCtx->skyDropTarget[battleCtx->attacker] = battleCtx->defender + 1;
+            LOAD_SUBSEQ(subscript_sky_drop_lift);
+            battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
+        }
+        battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
     } else {
         battleCtx->command = BATTLE_CONTROL_USE_MOVE;
     }
@@ -3889,6 +4033,24 @@ static void BattleControllerPlayer_UpdateHP(BattleSystem *battleSys, BattleConte
         }
 
         if (CURRENT_MOVE_DATA.class == CLASS_PHYSICAL) {
+            // Expansion: Shell Trap goes off, its user acts right after this move
+            if (DEFENDER_TURN_FLAGS.shellTrapSet
+                && DEFENDER_TURN_FLAGS.shellTrapTriggered == FALSE
+                && BattleSystem_GetBattlerSide(battleSys, battleCtx->defender) != BattleSystem_GetBattlerSide(battleSys, battleCtx->attacker)) {
+                int maxBattlers = BattleSystem_GetMaxBattlers(battleSys);
+                int insert = battleCtx->turnOrderCounter + 1;
+
+                DEFENDER_TURN_FLAGS.shellTrapTriggered = TRUE;
+                for (int pos = insert + 1; pos < maxBattlers; pos++) {
+                    if (battleCtx->battlerActionOrder[pos] == battleCtx->defender) {
+                        for (int k = pos; k > insert; k--) {
+                            battleCtx->battlerActionOrder[k] = battleCtx->battlerActionOrder[k - 1];
+                        }
+                        battleCtx->battlerActionOrder[insert] = battleCtx->defender;
+                        break;
+                    }
+                }
+            }
             DEFENDER_TURN_FLAGS.physicalDamageTakenFrom[battleCtx->attacker] = battleCtx->damage;
             DEFENDER_TURN_FLAGS.physicalDamageLastAttacker = battleCtx->attacker;
             DEFENDER_TURN_FLAGS.physicalDamageAttackerMask |= FlagIndex(battleCtx->attacker);
@@ -3932,6 +4094,7 @@ enum AfterMoveMessageState {
     ONE_HIT_RAGE,
     ONE_HIT_EERIE_SPELL,
     ONE_HIT_BATCH_L,
+    ONE_HIT_BATCH_M,
     ONE_HIT_TRIGGER_ABILITY,
     ONE_HIT_EXTRA_FLINCH,
 
@@ -4000,6 +4163,12 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
         case ONE_HIT_BATCH_L:
             battleCtx->afterMoveMessageState++;
             if (BattleControllerPlayer_BatchLAfterHit(battleSys, battleCtx) == TRUE) {
+                return;
+            }
+
+        case ONE_HIT_BATCH_M:
+            battleCtx->afterMoveMessageState++;
+            if (BattleControllerPlayer_BatchMAfterHit(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -4503,6 +4672,10 @@ static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, Ba
 
 static void BattleControllerPlayer_MoveEnd(BattleSystem *battleSys, BattleContext *battleCtx)
 {
+    // Expansion: Beak Blast stops burning and Shell Trap stops waiting once the move is used
+    ATTACKER_TURN_FLAGS.beakBlastCharging = FALSE;
+    ATTACKER_TURN_FLAGS.shellTrapSet = FALSE;
+
     if ((BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_NO_MOVES) == FALSE) {
         if (BattleSystem_RecoverStatusByAbility(battleSys, battleCtx, battleCtx->attacker, FALSE) == TRUE
             || (battleCtx->defender != BATTLER_NONE
@@ -5283,6 +5456,59 @@ static BOOL BattleControllerPlayer_BatchLAfterHit(BattleSystem *battleSys, Battl
             battleCtx->syrupBombBy[defender] = battleCtx->attacker;
             LOAD_SUBSEQ(subscript_syrup_bomb_start);
         }
+    }
+
+    battleCtx->commandNext = battleCtx->command;
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    return TRUE;
+}
+
+/**
+ * @brief Expansion: Beak Blast burns a Pokémon that makes contact with the heating user; Order Up raises a stat
+ * of its user when the ally is a Tatsugiri with Commander (Curly: Attack, Droopy: Defense, Stretchy: Speed).
+ */
+static BOOL BattleControllerPlayer_BatchMAfterHit(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int attacker = battleCtx->attacker;
+    int defender = battleCtx->defender;
+
+    if (defender == BATTLER_NONE
+        || (battleCtx->moveStatusFlags & MOVE_STATUS_DID_NOT_HIT)
+        || (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken == 0 && DEFENDER_SELF_TURN_FLAGS.specialDamageTaken == 0)) {
+        return FALSE;
+    }
+
+    if (DEFENDER_TURN_FLAGS.beakBlastCharging
+        && attacker != defender
+        && ATTACKING_MON.curHP
+        && ATTACKING_MON.status == MON_CONDITION_NONE
+        && (CURRENT_MOVE_DATA.flags & MOVE_FLAG_MAKES_CONTACT)) {
+        battleCtx->sideEffectType = SIDE_EFFECT_TYPE_INDIRECT;
+        battleCtx->sideEffectMon = attacker;
+        battleCtx->msgBattlerTemp = defender;
+        LOAD_SUBSEQ(subscript_burn);
+    } else if (battleCtx->moveCur == MOVE_ORDER_UP && ATTACKING_MON.curHP
+        && (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_DOUBLES)) {
+        int ally = attacker ^ 2;
+        if (battleCtx->battleMons[ally].curHP == 0
+            || battleCtx->battleMons[ally].species != SPECIES_TATSUGIRI
+            || battleCtx->battleMons[ally].formNum > 2
+            || Battler_Ability(battleCtx, ally) != ABILITY_COMMANDER) {
+            return FALSE;
+        }
+        switch (battleCtx->battleMons[ally].formNum) {
+        case 0:
+            LOAD_SUBSEQ(subscript_order_up_attack);
+            break;
+        case 1:
+            LOAD_SUBSEQ(subscript_order_up_defense);
+            break;
+        default:
+            LOAD_SUBSEQ(subscript_order_up_speed);
+            break;
+        }
+    } else {
+        return FALSE;
     }
 
     battleCtx->commandNext = battleCtx->command;

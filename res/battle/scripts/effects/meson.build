@@ -434,5 +434,6 @@ effect_script_files = files(
     'effect_script_0432.s',
     'effect_script_0433.s',
     'effect_script_0434.s',
-    'effect_script_0435.s'
+    'effect_script_0435.s',
+    'effect_script_0436.s'
 )
