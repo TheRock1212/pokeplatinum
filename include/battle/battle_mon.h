@@ -68,6 +68,7 @@ typedef struct MoveEffectsData {
     u8 telekinesisTurns : 2; // Telekinesis: Ground moves miss it and every other move hits (3 turns)
     u8 instructed : 1; // Instruct: uses its last move again right after the Instruct user
     u8 lastTargetBattler : 2; // target of the last move it used (for Instruct)
+    u8 lastMoveFailed : 1; // Stomping Tantrum / Temper Flare: the last move it used failed or missed
 } MoveEffectsData;
 
 typedef struct BattleMon {

@@ -1811,6 +1811,7 @@ static BOOL BtlCmd_TryFaintMon(BattleSystem *battleSys, BattleContext *battleCtx
         battleCtx->faintedMon = battler;
         battleCtx->battleStatusMask |= (FlagIndex(battler) << SYSCTL_MON_FAINTED_SHIFT);
         battleCtx->totalFainted[battler]++;
+        battleCtx->retaliateFaintTurn[BattleSystem_GetBattlerSide(battleSys, battler)] = battleCtx->totalTurns + 1; // Expansion
 
         BattleScript_UpdateFriendship(battleSys, battleCtx, battler);
     }
@@ -3027,6 +3028,7 @@ static BOOL BtlCmd_ChangeStatStage(BattleSystem *battleSys, BattleContext *battl
         }
 
         mon->statBoosts[BATTLE_STAT_ATTACK + statOffset] += stageChange;
+        battleCtx->turnFlags[battleCtx->sideEffectMon].statLowered = TRUE; // Expansion: Lash Out
 
         if (mon->statBoosts[BATTLE_STAT_ATTACK + statOffset] < MIN_STAT_STAGE) {
             mon->statBoosts[BATTLE_STAT_ATTACK + statOffset] = MIN_STAT_STAGE;
@@ -4962,6 +4964,13 @@ static BOOL BtlCmd_TrySleepTalk(BattleSystem *battleSys, BattleContext *battleCt
             || ATTACKING_MON.moves[i] == MOVE_FOCUS_PUNCH
             || ATTACKING_MON.moves[i] == MOVE_UPROAR
             || ATTACKING_MON.moves[i] == MOVE_CHATTER
+            // Expansion: hg-engine SleepTalkBanList
+            || ATTACKING_MON.moves[i] == MOVE_BELCH
+            || ATTACKING_MON.moves[i] == MOVE_BEAK_BLAST
+            || ATTACKING_MON.moves[i] == MOVE_SHELL_TRAP
+            || ATTACKING_MON.moves[i] == MOVE_MIMIC
+            || ATTACKING_MON.moves[i] == MOVE_SKETCH
+            || ATTACKING_MON.moves[i] == MOVE_STRUGGLE
             || Move_IsMultiTurn(battleCtx, ATTACKING_MON.moves[i])) {
             invalidMovesMask |= FlagIndex(i);
         }
@@ -6250,7 +6259,6 @@ static BOOL BtlCmd_BeatUp(BattleSystem *battleSys, BattleContext *battleCtx)
     int partyCount;
     int species;
     int form;
-    int level;
     Pokemon *mon;
 
     BattleScript_Iter(battleCtx, 1);
@@ -6276,20 +6284,9 @@ static BOOL BtlCmd_BeatUp(BattleSystem *battleSys, BattleContext *battleCtx)
     mon = BattleSystem_GetPartyPokemon(battleSys, battleCtx->attacker, battleCtx->beatUpCounter);
     species = Pokemon_GetValue(mon, MON_DATA_SPECIES, NULL);
     form = Pokemon_GetValue(mon, MON_DATA_FORM, NULL);
-    level = Pokemon_GetValue(mon, MON_DATA_LEVEL, NULL);
-
-    battleCtx->damage = SpeciesData_GetFormValue(species, form, SPECIES_DATA_BASE_ATK);
-    battleCtx->damage *= CURRENT_MOVE_DATA.power;
-    battleCtx->damage *= (level * 2 / 5) + 2;
-    battleCtx->damage /= SpeciesData_GetFormValue(DEFENDING_MON.species, DEFENDING_MON.formNum, SPECIES_DATA_BASE_DEF);
-    battleCtx->damage /= 50;
-    battleCtx->damage += 2;
-    battleCtx->damage *= battleCtx->criticalMul;
-
-    if (battleCtx->turnFlags[battleCtx->attacker].helpingHand) {
-        battleCtx->damage = battleCtx->damage * 15 / 10;
-    }
-
+    // Expansion (Gen 5+, as hg-engine): power 5 + base Attack / 10 with the usual damage formula
+    battleCtx->movePower = 5 + SpeciesData_GetFormValue(species, form, SPECIES_DATA_BASE_ATK) / 10;
+    BattleScript_CalcMoveDamage(battleSys, battleCtx);
     battleCtx->damage = BattleSystem_CalcDamageVariance(battleSys, battleCtx, battleCtx->damage);
     battleCtx->damage *= -1;
 
@@ -7340,7 +7337,11 @@ static BOOL BtlCmd_CalcWringOutPower(BattleSystem *battleSys, BattleContext *bat
 {
     BattleScript_Iter(battleCtx, 1);
 
-    battleCtx->movePower = 1 + (120 * DEFENDING_MON.curHP) / DEFENDING_MON.maxHP;
+    // Expansion (Gen 5+, as hg-engine): 120 * HP / max HP, at least 1
+    battleCtx->movePower = (120 * DEFENDING_MON.curHP) / DEFENDING_MON.maxHP;
+    if (battleCtx->movePower == 0) {
+        battleCtx->movePower = 1;
+    }
 
     return FALSE;
 }
@@ -9049,6 +9050,9 @@ static BOOL BtlCmd_RemoveItem(BattleSystem *battleSys, BattleContext *battleCtx)
     int inBattler = BattleScript_Read(battleCtx);
 
     int battler = BattleScript_Battler(battleSys, battleCtx, inBattler);
+    if (Item_IsBerry(battleCtx->battleMons[battler].heldItem) == TRUE) {
+        *Battler_BelchBerryEaten(battleSys, battleCtx, battler) = TRUE; // Expansion: Belch
+    }
     battleCtx->recycleItem[battler] = battleCtx->battleMons[battler].heldItem;
     battleCtx->battleMons[battler].heldItem = ITEM_NONE;
 

@@ -2795,6 +2795,11 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
                 damage = ApplyTypeMultiplier(battleCtx, attacker, TYPE_MULTI_IMMUNE, damage, movePower, moveStatusMask);
             }
         }
+
+        // Expansion: Ice types are immune to Sheer Cold
+        if (move == MOVE_SHEER_COLD && MON_HAS_TYPE(defender, TYPE_ICE)) {
+            damage = ApplyTypeMultiplier(battleCtx, attacker, TYPE_MULTI_IMMUNE, damage, movePower, moveStatusMask);
+        }
     }
 
     if (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_WONDER_GUARD) == TRUE
@@ -2813,6 +2818,11 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
 
             if (attackerItemEffect == HOLD_EFFECT_POWER_UP_SE) {
                 damage = damage * (100 + attackerItemPower) / 100;
+            }
+
+            // Expansion: Collision Course / Electro Drift deal 1.33x on a super effective hit
+            if (move == MOVE_COLLISION_COURSE || move == MOVE_ELECTRO_DRIFT) {
+                damage = damage * 5461 / 4096;
             }
         }
 
@@ -5749,6 +5759,10 @@ BOOL BattleSystem_PluckBerry(BattleSystem *battleSys, BattleContext *battleCtx, 
         return result;
     }
 
+    if (Item_IsBerry(battleCtx->battleMons[battler].heldItem) == TRUE) {
+        *Battler_BelchBerryEaten(battleSys, battleCtx, battleCtx->attacker) = TRUE; // Expansion: Belch
+    }
+
     switch (effect) {
     case PLUCK_EFFECT_HP_RESTORE:
         if (ATTACKING_MON.curHP != ATTACKING_MON.maxHP) {
@@ -6946,6 +6960,15 @@ u8 *Battler_RageFistHits(BattleSystem *battleSys, BattleContext *battleCtx, int 
     return &battleCtx->rageFistHits[party][battleCtx->selectedPartySlot[battler]];
 }
 
+/**
+ * @brief Belch: whether this battler's Pokémon ate a Berry in this battle (kept through switches).
+ */
+u8 *Battler_BelchBerryEaten(BattleSystem *battleSys, BattleContext *battleCtx, int battler)
+{
+    int party = (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_2vs2) ? battler : (battler & 1);
+    return &battleCtx->belchBerryEaten[party][battleCtx->selectedPartySlot[battler]];
+}
+
 static u16 Expansion_ModifyMovePower(BattleSystem *battleSys, BattleContext *battleCtx, u32 fieldConditions, int move, u16 power, int attacker, int defender)
 {
     u16 attackerSpeed, defenderSpeed;
@@ -7037,6 +7060,28 @@ static u16 Expansion_ModifyMovePower(BattleSystem *battleSys, BattleContext *bat
             return power * 15 / 10;
         }
         break;
+
+    // Lash Out: doubled if one of the user's stats was lowered this turn
+    case MOVE_LASH_OUT:
+        if (battleCtx->turnFlags[attacker].statLowered) {
+            return power * 2;
+        }
+        break;
+
+    // Stomping Tantrum / Temper Flare: doubled if the user's last move failed
+    case MOVE_STOMPING_TANTRUM:
+    case MOVE_TEMPER_FLARE:
+        if (battleCtx->battleMons[attacker].moveEffectsData.lastMoveFailed) {
+            return power * 2;
+        }
+        break;
+
+    // Retaliate: doubled if a Pokémon on the user's side fainted during the previous turn
+    case MOVE_RETALIATE:
+        if (battleCtx->retaliateFaintTurn[BattleSystem_GetBattlerSide(battleSys, attacker)] == battleCtx->totalTurns) {
+            return power * 2;
+        }
+        break;
     }
 
     return power;
@@ -7108,6 +7153,17 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
     spAttackStage = BattleMon_Get(battleCtx, attacker, BATTLEMON_SP_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;
     spDefenseStage = BattleMon_Get(battleCtx, defender, BATTLEMON_SP_DEFENSE_STAGE, NULL) - DEFAULT_STAT_STAGE;
     attackerLevel = BattleMon_Get(battleCtx, attacker, BATTLEMON_LEVEL, NULL);
+
+    // Expansion: Foul Play attacks with the target's Attack, Body Press with the user's Defense
+    // (stat stages included; the user's abilities and items still apply afterwards)
+    if (move == MOVE_FOUL_PLAY) {
+        attackStat = BattleMon_Get(battleCtx, defender, BATTLEMON_ATTACK, NULL);
+        attackStage = BattleMon_Get(battleCtx, defender, BATTLEMON_ATTACK_STAGE, NULL) - DEFAULT_STAT_STAGE;
+    } else if (move == MOVE_BODY_PRESS) {
+        attackStat = BattleMon_Get(battleCtx, attacker,
+            (battleCtx->fieldConditions2Mask & FIELD_CONDITION_2_WONDER_ROOM) ? BATTLEMON_SP_DEFENSE : BATTLEMON_DEFENSE, NULL);
+        attackStage = BattleMon_Get(battleCtx, attacker, BATTLEMON_DEFENSE_STAGE, NULL) - DEFAULT_STAT_STAGE;
+    }
 
     // Expansion: Spectral Thief attacks with the target's boosts already stolen
     if (move == MOVE_SPECTRAL_THIEF) {
@@ -7382,6 +7438,12 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
         spDefenseStage = 0;
     }
 
+    // Expansion: Chip Away, Sacred Sword and Darkest Lariat ignore the target's Defense / Sp. Def stages
+    if (move == MOVE_CHIP_AWAY || move == MOVE_SACRED_SWORD || move == MOVE_DARKEST_LARIAT) {
+        defenseStage = 0;
+        spDefenseStage = 0;
+    }
+
     attackStage += DEFAULT_STAT_STAGE;
     defenseStage += DEFAULT_STAT_STAGE;
     spAttackStage += DEFAULT_STAT_STAGE;
@@ -7434,8 +7496,12 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
         }
     }
 
-    if (MOVE_DATA(move).effect == BATTLE_EFFECT_HALVE_DEFENSE) {
-        defenseStat = defenseStat / 2;
+    // Expansion: Self-Destruct / Explosion no longer halve the target's Defense (Gen 5+, as hg-engine)
+
+    // Expansion: Psyshock, Psystrike and Secret Sword are special but hit the target's Defense
+    if (move == MOVE_PSYSHOCK || move == MOVE_PSYSTRIKE || move == MOVE_SECRET_SWORD) {
+        spDefenseStat = defenseStat;
+        spDefenseStage = defenseStage;
     }
 
     if (moveClass == CLASS_PHYSICAL) {
@@ -7469,7 +7535,8 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
         damage /= stageDivisor;
         damage /= 50;
 
-        if ((attackerParams.statusMask & MON_CONDITION_BURN) && attackerParams.ability != ABILITY_GUTS) {
+        if ((attackerParams.statusMask & MON_CONDITION_BURN) && attackerParams.ability != ABILITY_GUTS
+            && move != MOVE_FACADE) { // Expansion: Facade ignores the burn (Gen 6+)
             damage /= 2;
         }
 
@@ -7549,7 +7616,7 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
             }
         }
 
-        if ((fieldConditions & FIELD_CONDITION_SOLAR_DOWN) && move == MOVE_SOLAR_BEAM) {
+        if ((fieldConditions & FIELD_CONDITION_SOLAR_DOWN) && (move == MOVE_SOLAR_BEAM || move == MOVE_SOLAR_BLADE)) {
             damage /= 2;
         }
 
@@ -7559,7 +7626,11 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
                 damage = damage * 15 / 10;
                 break;
             case TYPE_WATER:
-                damage /= 2;
+                if (move == MOVE_HYDRO_STEAM) { // Expansion: Hydro Steam is boosted by sun
+                    damage = damage * 15 / 10;
+                } else {
+                    damage /= 2;
+                }
                 break;
             }
         }

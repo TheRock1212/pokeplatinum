@@ -70,7 +70,8 @@ typedef struct TurnFlags {
     u32 beakBlastCharging : 1; // expansion: Beak Blast announced and not used yet, contact burns the attacker
     u32 shellTrapSet : 1; // expansion: Shell Trap set and not used yet
     u32 shellTrapTriggered : 1; // expansion: hit by a physical move from an opponent this turn
-    u32 padding00_0A : 18;
+    u32 statLowered : 1; // expansion: Lash Out, one of its stats was lowered this turn
+    u32 padding00_0A : 17;
 
     int physicalDamageTakenFrom[MAX_BATTLERS];
     int physicalDamageLastAttacker;
@@ -206,6 +207,9 @@ struct BattleContext {
     u32 battlerStatusFlags[MAX_BATTLERS];
     u32 payDayCount;
     int totalTurns;
+    int retaliateFaintTurn[2]; // expansion: Retaliate, totalTurns + 1 when a Pokémon of that side last fainted
+    u8 steelBeamRecoilDone; // expansion: Steel Beam / Mind Blown recoil already taken for the current move
+    u8 dragonDartsStatus; // expansion: Dragon Darts in doubles, DRAGON_DARTS_* (battle_controller_player.c)
     int totalFainted[MAX_BATTLERS];
     int totalDamage[MAX_BATTLERS];
     int meFirstTurnOrder;
@@ -344,6 +348,7 @@ struct BattleContext {
     u8 swampTurns[NUM_BATTLE_SIDES]; // expansion: Grass + Water Pledge
     u8 statRaisedThisTurn; // expansion: bit per battler, a stat stage rose this turn (Burning Jealousy, Alluring Voice)
     u8 rageFistHits[MAX_BATTLERS][MAX_PARTY_SIZE]; // expansion: per party and slot, times hit by an attack (max 6)
+    u8 belchBerryEaten[MAX_BATTLERS][MAX_PARTY_SIZE]; // expansion: per party and slot, ate a Berry (Belch can be used)
     u8 syrupBombTurns[MAX_BATTLERS]; // expansion: Syrup Bomb, Speed -1 at the end of each of the next 3 turns
     u8 syrupBombBy[MAX_BATTLERS]; // expansion: battler that used Syrup Bomb (ends when it leaves the field)
     u8 skyDropHolder[MAX_BATTLERS]; // expansion: Sky Drop, 1 + the battler holding this one in the sky (0: none)

@@ -124,6 +124,14 @@ static BOOL BattleControllerPlayer_RageBuilding(BattleSystem *battleSys, BattleC
 static void BattleControllerPlayer_CountRageFistHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_BatchLAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
+static BOOL BattleControllerPlayer_ParityAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
+static void Expansion_DragonDartsTarget(BattleSystem *battleSys, BattleContext *battleCtx, BOOL firstHit);
+
+enum DragonDartsStatus { // expansion: BattleContext.dragonDartsStatus
+    DRAGON_DARTS_NO_DIVERTING = 0,
+    DRAGON_DARTS_CAN_DIVERT, // doubles: the second dart goes to the target's ally
+    DRAGON_DARTS_DIVERTING, // both darts go to the same Pokémon
+};
 static BOOL BattleControllerPlayer_BatchMAfterHit(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, BattleContext *battleCtx);
 static BOOL BattleControllerPlayer_ToggleSemiInvulnMons(BattleSystem *battleSys, BattleContext *battleCtx);
@@ -3365,9 +3373,83 @@ static BOOL Expansion_ProtectionBlocksMove(BattleSystem *battleSys, BattleContex
     }
 }
 
+static BOOL Expansion_IsPureType(BattleContext *battleCtx, int battler, int type)
+{
+    return battleCtx->battleMons[battler].type1 == type
+        && battleCtx->battleMons[battler].type2 == type
+        && (battleCtx->battlerType3[battler] == TYPE3_NONE || battleCtx->battlerType3[battler] == type);
+}
+
+/**
+ * @brief Expansion: the move-specific failures hg-engine checks before the move
+ * (BattleController_BeforeMove.c). The move just fails ("But it failed!").
+ */
+static BOOL Expansion_MoveFails(BattleSystem *battleSys, BattleContext *battleCtx, int attacker, int defender, int move)
+{
+    BattleMon *user = &battleCtx->battleMons[attacker];
+    BattleMon *target = &battleCtx->battleMons[defender];
+    BOOL doubles = (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_DOUBLES) != FALSE;
+    int ally = BattleSystem_GetPartner(battleSys, attacker);
+
+    switch (move) {
+    // signature moves
+    case MOVE_DARK_VOID:
+        return user->species != SPECIES_DARKRAI;
+    case MOVE_HYPERSPACE_FURY:
+        return user->species != SPECIES_HOOPA || user->formNum == 0; // Hoopa Unbound only
+    case MOVE_AURA_WHEEL:
+        return user->species != SPECIES_MORPEKO;
+
+    case MOVE_BELCH:
+        return *Battler_BelchBerryEaten(battleSys, battleCtx, attacker) == FALSE;
+
+    case MOVE_MIND_BLOWN:
+        return BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_DAMP)
+            && Battler_Ability(battleCtx, attacker) != ABILITY_MOLD_BREAKER;
+
+    // type changes
+    case MOVE_SOAK:
+        return Expansion_IsPureType(battleCtx, defender, TYPE_WATER) || target->ability == ABILITY_MULTITYPE;
+    case MOVE_MAGIC_POWDER:
+        return Expansion_IsPureType(battleCtx, defender, TYPE_PSYCHIC) || target->ability == ABILITY_MULTITYPE;
+    case MOVE_FORESTS_CURSE:
+        return MON_HAS_TYPE(defender, TYPE_GRASS);
+    case MOVE_TRICK_OR_TREAT:
+        return MON_HAS_TYPE(defender, TYPE_GHOST);
+
+    case MOVE_STRENGTH_SAP:
+        return target->statBoosts[BATTLE_STAT_ATTACK] == 0;
+    case MOVE_STUFF_CHEEKS:
+        return Item_IsBerry(user->heldItem) == FALSE;
+
+    // need a partner
+    case MOVE_HOLD_HANDS:
+        return doubles == FALSE || ally == attacker || battleCtx->battleMons[ally].curHP == 0;
+    case MOVE_FOLLOW_ME:
+    case MOVE_RAGE_POWDER:
+        return doubles == FALSE;
+
+    // Heal Block
+    case MOVE_HEAL_PULSE:
+        return target->moveEffectsData.healBlockTurns != 0;
+    case MOVE_POLLEN_PUFF:
+        if (defender == ally && defender != attacker && target->moveEffectsData.healBlockTurns) {
+            return TRUE;
+        }
+        break;
+    }
+
+    return FALSE;
+}
+
 static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys, BattleContext *battleCtx, int attacker, int defender, int move)
 {
     if (battleCtx->battleStatusMask & SYSCTL_FIRST_OF_MULTI_TURN) {
+        return 0;
+    }
+
+    if (Expansion_MoveFails(battleSys, battleCtx, attacker, defender, move)) {
+        battleCtx->moveStatusFlags |= MOVE_STATUS_FAILED;
         return 0;
     }
 
@@ -3396,6 +3478,7 @@ static int BattleControllerPlayer_CheckMoveHitOverrides(BattleSystem *battleSys,
             || Battler_Ability(battleCtx, attacker) == ABILITY_NO_GUARD
             || Battler_Ability(battleCtx, defender) == ABILITY_NO_GUARD
             || battleCtx->battleMons[defender].moveEffectsData.glaiveRush
+            || (move == MOVE_TOXIC && MON_HAS_TYPE(attacker, TYPE_POISON)) // Expansion: Poison types never miss with Toxic
             || (battleCtx->battleMons[defender].moveEffectsData.telekinesisTurns // Expansion: Telekinesis
                 && (battleCtx->fieldConditionsMask & FIELD_CONDITION_GRAVITY) == FALSE))) {
         battleCtx->moveStatusFlags &= ~MOVE_STATUS_MISSED;
@@ -3764,6 +3847,7 @@ static void BattleControllerPlayer_BeforeMove(BattleSystem *battleSys, BattleCon
     case BEFORE_MOVE_STATE_REDIRECT_TARGET:
         BattleSystem_CheckRedirectionAbilities(battleSys, battleCtx, battleCtx->attacker, battleCtx->moveCur);
         battleCtx->beforeMoveCheckState = BEFORE_MOVE_START;
+        Expansion_DragonDartsTarget(battleSys, battleCtx, TRUE);
 
         // expansion: Psychic Terrain
         if (battleCtx->terrain == PSYCHIC_TERRAIN
@@ -4095,6 +4179,7 @@ enum AfterMoveMessageState {
     ONE_HIT_EERIE_SPELL,
     ONE_HIT_BATCH_L,
     ONE_HIT_BATCH_M,
+    ONE_HIT_PARITY,
     ONE_HIT_TRIGGER_ABILITY,
     ONE_HIT_EXTRA_FLINCH,
 
@@ -4105,6 +4190,7 @@ enum AfterMoveMessageState {
     MULTI_HIT_TRIGGER_ABILITY,
     MULTI_HIT_STATUS,
     MULTI_HIT_EXTRA_FLINCH,
+    MULTI_HIT_PARITY,
 };
 
 static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, BattleContext *battleCtx)
@@ -4169,6 +4255,12 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
         case ONE_HIT_BATCH_M:
             battleCtx->afterMoveMessageState++;
             if (BattleControllerPlayer_BatchMAfterHit(battleSys, battleCtx) == TRUE) {
+                return;
+            }
+
+        case ONE_HIT_PARITY:
+            battleCtx->afterMoveMessageState++;
+            if (BattleControllerPlayer_ParityAfterHit(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -4254,6 +4346,12 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
         case MULTI_HIT_EXTRA_FLINCH:
             battleCtx->afterMoveMessageState++;
             if (BattleControllerPlayer_CheckExtraFlinch(battleSys, battleCtx) == TRUE) {
+                return;
+            }
+
+        case MULTI_HIT_PARITY:
+            battleCtx->afterMoveMessageState++;
+            if (BattleControllerPlayer_ParityAfterHit(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -4380,7 +4478,10 @@ static void BattleControllerPlayer_AfterMoveEffects(BattleSystem *battleSys, Bat
             && battleCtx->defender != battleCtx->attacker
             && (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken || DEFENDER_SELF_TURN_FLAGS.specialDamageTaken)
             && DEFENDING_MON.curHP
-            && moveType == TYPE_FIRE) {
+            && (moveType == TYPE_FIRE
+                // Expansion: these thaw the target too (hg-engine gMovesThatThawFrozenMons)
+                || battleCtx->moveCur == MOVE_SCALD || battleCtx->moveCur == MOVE_STEAM_ERUPTION
+                || battleCtx->moveCur == MOVE_SCORCHING_SANDS || battleCtx->moveCur == MOVE_MATCHA_GOTCHA)) {
             battleCtx->msgBattlerTemp = battleCtx->defender;
 
             LOAD_SUBSEQ(subscript_thaw_out);
@@ -4440,6 +4541,16 @@ static void BattleControllerPlayer_LeftoverState32(BattleSystem *battleSys, Batt
 static void BattleControllerPlayer_LoopMultiHit(BattleSystem *battleSys, BattleContext *battleCtx)
 {
     if (battleCtx->multiHitNumHits) {
+        // Expansion: Dragon Darts goes on to the target's ally even when the first target fainted
+        BOOL dartsGoOn = battleCtx->moveCur == MOVE_DRAGON_DARTS
+            && battleCtx->dragonDartsStatus == DRAGON_DARTS_CAN_DIVERT
+            && battleCtx->defender != BATTLER_NONE
+            && battleCtx->battleMons[BattleSystem_GetPartner(battleSys, battleCtx->defender)].curHP
+            && BattleSystem_GetPartner(battleSys, battleCtx->defender) != battleCtx->attacker;
+        if (dartsGoOn && battleCtx->faintedMon != BATTLER_NONE) {
+            battleCtx->faintedMon = BATTLER_NONE; // its faint is still handled after the move (SYSCTL_MON_FAINTED)
+        }
+
         if (battleCtx->faintedMon == BATTLER_NONE
             && (ATTACKING_MON.status & MON_CONDITION_SLEEP) == FALSE // e.g., Effect Spore
             && (battleCtx->moveStatusFlags & MOVE_STATUS_MULTI_HIT_DISRUPTED) == FALSE) {
@@ -4450,9 +4561,17 @@ static void BattleControllerPlayer_LoopMultiHit(BattleSystem *battleSys, BattleC
                 battleCtx->battleStatusMask &= ~SYSCTL_PLAYED_MOVE_ANIMATION; // force the animation to play again
                 battleCtx->multiHitCheckFlags = battleCtx->multiHitAccuracyCheck;
 
+                int dartsTarget = battleCtx->defender;
+                Expansion_DragonDartsTarget(battleSys, battleCtx, FALSE);
+                if (battleCtx->defender != dartsTarget) {
+                    battleCtx->multiHitCheckFlags = SYSCTL_HIT_MULTIPLE_TARGETS; // a new target: check accuracy again
+                }
+
                 BattleSystem_LoadScript(battleCtx, NARC_INDEX_BATTLE__SKILL__WAZA_SEQ, battleCtx->moveCur); // reload the move's script
                 battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
                 battleCtx->commandNext = BATTLE_CONTROL_TRY_MOVE;
+            } else if (battleCtx->moveCur == MOVE_DRAGON_DARTS && battleCtx->dragonDartsStatus != DRAGON_DARTS_NO_DIVERTING) {
+                battleCtx->command = BATTLE_CONTROL_LOOP_FAINTED; // Expansion: no "Hit 2 times!" in doubles (hg-engine)
             } else {
                 battleCtx->msgTemp = battleCtx->multiHitNumHits;
 
@@ -4605,6 +4724,20 @@ static void BattleControllerPlayer_RoundMoveUpOtherUsers(BattleSystem *battleSys
 
 static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, BattleContext *battleCtx)
 {
+    // Expansion (hg-engine HEAVY_RECOIL): Steel Beam / Mind Blown cost half the user's max HP (rounded up)
+    if (battleCtx->steelBeamRecoilDone) {
+        battleCtx->steelBeamRecoilDone = FALSE;
+    } else if ((battleCtx->moveCur == MOVE_STEEL_BEAM || battleCtx->moveCur == MOVE_MIND_BLOWN)
+        && (battleCtx->battleStatusMask2 & SYSCTL_ATTACK_MESSAGE_SHOWN)
+        && ATTACKING_MON.curHP
+        && Battler_Ability(battleCtx, battleCtx->attacker) != ABILITY_MAGIC_GUARD) {
+        battleCtx->steelBeamRecoilDone = TRUE;
+        LOAD_SUBSEQ(subscript_recoil_half_max_hp);
+        battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+        battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
+        return;
+    }
+
     if (BattleControllerPlayer_PledgeCombinationEffect(battleSys, battleCtx) == TRUE) {
         return;
     }
@@ -4649,6 +4782,10 @@ static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, Ba
     if (battleCtx->defender != BATTLER_NONE) { // Expansion: for Instruct
         ATTACKING_MON.moveEffectsData.lastTargetBattler = battleCtx->defender;
     }
+
+    // Expansion: Stomping Tantrum / Temper Flare double after a move that failed or missed
+    ATTACKING_MON.moveEffectsData.lastMoveFailed = (battleCtx->battleStatusMask2 & SYSCTL_MOVE_SUCCEEDED) == FALSE
+        || (battleCtx->moveStatusFlags & MOVE_STATUS_NO_EFFECTS) != FALSE;
 
     // Expansion: Fusion Flare / Fusion Bolt look at the last move that worked this turn;
     // Round and Echoed Voice count as soon as they are used, even if they miss
@@ -5387,6 +5524,126 @@ static BOOL BattleControllerPlayer_EerieSpell(BattleSystem *battleSys, BattleCon
     BattleMon_CopyToParty(battleSys, battleCtx, battleCtx->defender);
 
     LOAD_SUBSEQ(subscript_eerie_spell);
+    battleCtx->commandNext = battleCtx->command;
+    battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
+    return TRUE;
+}
+
+/**
+ * @brief Expansion: whether a dart would hit this Pokémon (hg-engine CheckDragonDartsDiverting: semi-invulnerable,
+ * protected, type immunity, accuracy). The checks are rolled here and again on the real hit, as in hg-engine.
+ */
+static BOOL Expansion_DragonDartsCanHit(BattleSystem *battleSys, BattleContext *battleCtx, int defender)
+{
+    int attacker = battleCtx->attacker;
+    u32 savedStatus = battleCtx->moveStatusFlags;
+    u32 typeStatus = 0;
+    int moveType = battleCtx->moveType ? battleCtx->moveType : CURRENT_MOVE_DATA.type;
+    BOOL canHit;
+
+    if (battleCtx->battleMons[defender].curHP == 0) {
+        return FALSE;
+    }
+
+    battleCtx->moveStatusFlags = 0;
+    BattleControllerPlayer_CheckMoveHitAccuracy(battleSys, battleCtx, attacker, defender, battleCtx->moveCur);
+    BattleControllerPlayer_CheckMoveHitOverrides(battleSys, battleCtx, attacker, defender, battleCtx->moveCur);
+    canHit = (battleCtx->moveStatusFlags & (MOVE_STATUS_MISSED | MOVE_STATUS_SEMI_INVULNERABLE | MOVE_STATUS_PROTECTED | MOVE_STATUS_FAILED)) == FALSE;
+    battleCtx->moveStatusFlags = savedStatus;
+
+    BattleSystem_ApplyTypeChart(battleSys, battleCtx, battleCtx->moveCur, moveType, attacker, defender, 1, &typeStatus);
+    if (typeStatus & MOVE_STATUS_INEFFECTIVE) {
+        canHit = FALSE;
+    }
+
+    return canHit;
+}
+
+static void Expansion_DragonDartsDivert(BattleSystem *battleSys, BattleContext *battleCtx, int defender)
+{
+    int ally = BattleSystem_GetPartner(battleSys, defender);
+
+    if (Expansion_DragonDartsCanHit(battleSys, battleCtx, defender) == FALSE
+        && ally != defender
+        && ally != battleCtx->attacker
+        && battleCtx->battleMons[ally].curHP) {
+        battleCtx->defender = ally;
+        battleCtx->dragonDartsStatus = DRAGON_DARTS_DIVERTING; // both darts go to the ally
+    }
+}
+
+/**
+ * @brief Expansion (hg-engine BattlerController_RedirectTarget): in doubles Dragon Darts hits the target and then
+ * its ally; a dart that would fail on its target (fainted, protected, immune, semi-invulnerable, missed) goes to
+ * the other Pokémon instead.
+ */
+static void Expansion_DragonDartsTarget(BattleSystem *battleSys, BattleContext *battleCtx, BOOL firstHit)
+{
+    if (battleCtx->moveCur != MOVE_DRAGON_DARTS
+        || (BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_DOUBLES) == FALSE
+        || battleCtx->defender == BATTLER_NONE) {
+        if (firstHit) {
+            battleCtx->dragonDartsStatus = DRAGON_DARTS_NO_DIVERTING;
+        }
+        return;
+    }
+
+    if (firstHit) {
+        battleCtx->dragonDartsStatus = DRAGON_DARTS_CAN_DIVERT;
+        Expansion_DragonDartsDivert(battleSys, battleCtx, battleCtx->defender);
+    } else if (battleCtx->dragonDartsStatus == DRAGON_DARTS_CAN_DIVERT) {
+        int ally = BattleSystem_GetPartner(battleSys, battleCtx->defender);
+        if (ally != battleCtx->defender && ally != battleCtx->attacker && battleCtx->battleMons[ally].curHP) {
+            battleCtx->defender = ally;
+            Expansion_DragonDartsDivert(battleSys, battleCtx, ally);
+        }
+    }
+}
+
+/**
+ * @brief Expansion (hg-engine ServerDoPostMoveEffects): Flame Burst hurts the target's ally for 1/16
+ * of its max HP; Scale Shot lowers the user's Defense and raises its Speed after the last hit.
+ */
+static BOOL BattleControllerPlayer_ParityAfterHit(BattleSystem *battleSys, BattleContext *battleCtx)
+{
+    int attacker = battleCtx->attacker;
+    int defender = battleCtx->defender;
+
+    if (defender == BATTLER_NONE || (battleCtx->moveStatusFlags & MOVE_STATUS_DID_NOT_HIT)) {
+        return FALSE;
+    }
+
+    if (battleCtx->moveCur == MOVE_FLAME_BURST) {
+        if ((BattleSystem_GetBattleType(battleSys) & BATTLE_TYPE_DOUBLES) == FALSE
+            || (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken == 0 && DEFENDER_SELF_TURN_FLAGS.specialDamageTaken == 0)) {
+            return FALSE;
+        }
+        int ally = BattleSystem_GetPartner(battleSys, defender);
+        if (ally == defender
+            || battleCtx->battleMons[ally].curHP == 0
+            || Battler_Ability(battleCtx, ally) == ABILITY_MAGIC_GUARD
+            || (battleCtx->battleMons[ally].moveEffectsMask & MOVE_EFFECT_SEMI_INVULNERABLE)) {
+            return FALSE;
+        }
+        battleCtx->msgBattlerTemp = ally;
+        battleCtx->hpCalcTemp = battleCtx->battleMons[ally].maxHP / 16;
+        if (battleCtx->hpCalcTemp == 0) {
+            battleCtx->hpCalcTemp = 1;
+        }
+        battleCtx->hpCalcTemp *= -1;
+        LOAD_SUBSEQ(subscript_handle_flame_burst_hit);
+    } else if (battleCtx->moveCur == MOVE_SCALE_SHOT) {
+        if (ATTACKING_MON.curHP == 0
+            || (ATTACKING_MON.statBoosts[BATTLE_STAT_DEFENSE] == 0 && ATTACKING_MON.statBoosts[BATTLE_STAT_SPEED] == 12)) {
+            return FALSE;
+        }
+        battleCtx->sideEffectType = SIDE_EFFECT_TYPE_INDIRECT;
+        battleCtx->sideEffectMon = attacker;
+        LOAD_SUBSEQ(subscript_user_def_down_1_speed_up_1);
+    } else {
+        return FALSE;
+    }
+
     battleCtx->commandNext = battleCtx->command;
     battleCtx->command = BATTLE_CONTROL_EXEC_SCRIPT;
     return TRUE;
