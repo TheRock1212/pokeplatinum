@@ -588,4 +588,6 @@ subscript_files = files(
     'subscript_order_up_speed.s',
     'subscript_smack_down.s',
     'subscript_final_gambit.s',
+    'subscript_ruin_ability.s',
+    'subscript_supreme_overlord.s',
 )

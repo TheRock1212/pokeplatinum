@@ -89,11 +89,22 @@ COMMAND_ALIASES = {'AbilityPopUp': 'AbilityPopup'}
 # Messaggi che hg-engine non ha, usati dal C/script scritti a mano (accodati dopo quelli di hg-engine).
 EXTRA_MESSAGES = {
     'BattleStrings_Text_SnowContinuesToFall': ['Snow continues to fall.'],
+    'BattleStrings_Text_PokemonCanOnlyUseMove_Ally': ['{STRVAR_1 1, 0, 0} can only use\n', '{STRVAR_1 6, 1, 0}!'],
+    'BattleStrings_Text_PokemonCanOnlyUseMove_Wild': ['The wild {STRVAR_1 1, 0, 0} can only use\n', '{STRVAR_1 6, 1, 0}!'],
+    'BattleStrings_Text_PokemonCanOnlyUseMove_Foe': ['The foe’s {STRVAR_1 1, 0, 0} can only use\n', '{STRVAR_1 6, 1, 0}!'],
+    'BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Ally': ['{STRVAR_1 1, 0, 0}’s {STRVAR_1 5, 1, 0}\n', 'weakened the {STRVAR_1 13, 2, 0}\x0c', 'of all surrounding Pokémon!'],
+    'BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Wild': ['The wild {STRVAR_1 1, 0, 0}’s\n', '{STRVAR_1 5, 1, 0} weakened\x0c', 'the {STRVAR_1 13, 2, 0} of all\n', 'surrounding Pokémon!'],
+    'BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Foe': ['The foe’s {STRVAR_1 1, 0, 0}’s\n', '{STRVAR_1 5, 1, 0} weakened\x0c', 'the {STRVAR_1 13, 2, 0} of all\n', 'surrounding Pokémon!'],
+    'BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Ally': ['{STRVAR_1 1, 0, 0} gained strength\n', 'from the fallen!'],
+    'BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Wild': ['The wild {STRVAR_1 1, 0, 0} gained\n', 'strength from the fallen!'],
+    'BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Foe': ['The foe’s {STRVAR_1 1, 0, 0} gained\n', 'strength from the fallen!'],
 }
 # Subscript scritti a mano che hg-engine non ha, accodati dopo i suoi (costante -> file).
 EXTRA_SUBS = {
     'BATTLE_SUBSCRIPT_SMACK_DOWN': 'subscript_smack_down',  # Smack Down, Thousand Arrows
     'BATTLE_SUBSCRIPT_FINAL_GAMBIT': 'subscript_final_gambit',
+    'BATTLE_SUBSCRIPT_RUIN_ABILITY': 'subscript_ruin_ability',  # entry message of the Ruin abilities
+    'BATTLE_SUBSCRIPT_SUPREME_OVERLORD': 'subscript_supreme_overlord',  # entry message of Supreme Overlord
 }
 # Puntatori di effetti secondari che hg-engine non ha (gestiti in C là), accodati dopo i suoi.
 EXTRA_PTRS = {

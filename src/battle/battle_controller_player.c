@@ -4018,7 +4018,7 @@ static void BattleControllerPlayer_CheckMoveFailure(BattleSystem *battleSys, Bat
         && (battleCtx->battleStatusMask & SYSCTL_LAST_OF_MULTI_TURN) == FALSE // set on the second turn by the effect script
         && battleCtx->defender != BATTLER_NONE) {
         // Expansion: Sky Drop's first turn lifts the target instead of hitting it
-        if (DEFENDING_MON.weight >= 2000) {
+        if (Battler_Weight(battleCtx, battleCtx->attacker, battleCtx->defender) >= 2000) { // Expansion: Heavy/Light Metal
             LOAD_SUBSEQ(subscript_sky_drop_too_heavy);
             battleCtx->commandNext = BATTLE_CONTROL_UPDATE_MOVE_BUFFERS;
         } else if (DEFENDING_MON.statusVolatile & VOLATILE_CONDITION_SUBSTITUTE) {
@@ -4741,7 +4741,8 @@ static void BattleControllerPlayer_UpdateMoveBuffers(BattleSystem *battleSys, Ba
         || (battleCtx->battleStatusMask2 & SYSCTL_ATTACK_MESSAGE_SHOWN)) {
         if (itemEffect == HOLD_EFFECT_CHOICE_ATK
             || itemEffect == HOLD_EFFECT_CHOICE_SPEED
-            || itemEffect == HOLD_EFFECT_CHOICE_SPATK) {
+            || itemEffect == HOLD_EFFECT_CHOICE_SPATK
+            || Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_GORILLA_TACTICS) { // Expansion
             if (battleCtx->moveTemp != MOVE_STRUGGLE
                 && (battleCtx->moveTemp != MOVE_U_TURN || (battleCtx->battleStatusMask2 & SYSCTL_UTURN_ACTIVE) == FALSE)
                 && (battleCtx->moveTemp != MOVE_BATON_PASS || (battleCtx->battleStatusMask2 & SYSCTL_MOVE_SUCCEEDED) == FALSE)) {
@@ -5368,7 +5369,8 @@ static void BattleControllerPlayer_UpdateFlagsWhenHit(BattleSystem *battleSys, B
                 || (battleCtx->battleStatusMask2 & SYSCTL_ATTACK_MESSAGE_SHOWN))
             && (itemEffect != HOLD_EFFECT_CHOICE_ATK
                 && itemEffect != HOLD_EFFECT_CHOICE_SPEED
-                && itemEffect != HOLD_EFFECT_CHOICE_SPATK)) {
+                && itemEffect != HOLD_EFFECT_CHOICE_SPATK)
+            && Battler_Ability(battleCtx, battleCtx->defender) != ABILITY_GORILLA_TACTICS) { // Expansion
             DEFENDING_MON.moveEffectsData.choiceLockedMove = MOVE_NONE;
         }
 
@@ -5812,6 +5814,7 @@ static BOOL BattleControllerPlayer_CheckExtraFlinch(BattleSystem *battleSys, Bat
         result = TRUE;
     } else if (battleCtx->defender != BATTLER_NONE // Expansion: Triple Arrows, 30% chance to flinch (a secondary effect)
         && battleCtx->moveCur == MOVE_TRIPLE_ARROWS
+        && Battler_Ability(battleCtx, battleCtx->attacker) != ABILITY_SHEER_FORCE
         && (battleCtx->moveStatusFlags & MOVE_STATUS_NO_EFFECTS) == FALSE
         && (DEFENDER_SELF_TURN_FLAGS.physicalDamageTaken || DEFENDER_SELF_TURN_FLAGS.specialDamageTaken)
         && Battler_SubstituteWasHit(battleCtx, battleCtx->defender) == FALSE
@@ -5919,6 +5922,7 @@ static BOOL BattleControllerPlayer_TriggerAfterMoveHitEffects(BattleSystem *batt
         case AFTER_MOVE_HIT_STATE_SHELL_BELL:
             if (battleCtx->defender != BATTLER_NONE
                 && itemEffect == HOLD_EFFECT_HP_RESTORE_ON_DMG
+                && Battler_SheerForceBoosted(battleCtx, battleCtx->attacker, battleCtx->moveCur) == FALSE // Expansion
                 && (battleCtx->battleStatusMask2 & SYSCTL_UTURN_ACTIVE) == FALSE
                 && (battleCtx->battleStatusMask & SYSCTL_MOVE_HIT)
                 && ATTACKER_SELF_TURN_FLAGS.shellBellDamageDealt
@@ -5941,6 +5945,7 @@ static BOOL BattleControllerPlayer_TriggerAfterMoveHitEffects(BattleSystem *batt
         case AFTER_MOVE_HIT_STATE_LIFE_ORB:
             if (itemEffect == HOLD_EFFECT_HP_DRAIN_ON_ATK
                 && Battler_Ability(battleCtx, battleCtx->attacker) != ABILITY_MAGIC_GUARD
+                && Battler_SheerForceBoosted(battleCtx, battleCtx->attacker, battleCtx->moveCur) == FALSE // Expansion
                 && (battleCtx->battleStatusMask2 & SYSCTL_UTURN_ACTIVE) == FALSE
                 && (battleCtx->battleStatusMask & SYSCTL_MOVE_HIT)
                 && CURRENT_MOVE_DATA.class != CLASS_STATUS

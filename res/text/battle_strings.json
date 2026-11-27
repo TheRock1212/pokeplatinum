@@ -11433,6 +11433,74 @@
       "en_US": [
         "Snow continues to fall."
       ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonCanOnlyUseMove_Ally",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} can only use\n",
+        "{STRVAR_1 6, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonCanOnlyUseMove_Wild",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} can only use\n",
+        "{STRVAR_1 6, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonCanOnlyUseMove_Foe",
+      "en_US": [
+        "The foe’s {STRVAR_1 1, 0, 0} can only use\n",
+        "{STRVAR_1 6, 1, 0}!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Ally",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0}’s {STRVAR_1 5, 1, 0}\n",
+        "weakened the {STRVAR_1 13, 2, 0}\f",
+        "of all surrounding Pokémon!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Wild",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0}’s\n",
+        "{STRVAR_1 5, 1, 0} weakened\f",
+        "the {STRVAR_1 13, 2, 0} of all\n",
+        "surrounding Pokémon!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonsAbilityWeakenedStatOfAll_Foe",
+      "en_US": [
+        "The foe’s {STRVAR_1 1, 0, 0}’s\n",
+        "{STRVAR_1 5, 1, 0} weakened\f",
+        "the {STRVAR_1 13, 2, 0} of all\n",
+        "surrounding Pokémon!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Ally",
+      "en_US": [
+        "{STRVAR_1 1, 0, 0} gained strength\n",
+        "from the fallen!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Wild",
+      "en_US": [
+        "The wild {STRVAR_1 1, 0, 0} gained\n",
+        "strength from the fallen!"
+      ]
+    },
+    {
+      "id": "BattleStrings_Text_PokemonGainedStrengthFromTheFallen_Foe",
+      "en_US": [
+        "The foe’s {STRVAR_1 1, 0, 0} gained\n",
+        "strength from the fallen!"
+      ]
     }
   ]
 }

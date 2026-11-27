@@ -2123,7 +2123,14 @@ static BOOL BtlCmd_GoToEffectScript(BattleSystem *battleSys, BattleContext *batt
 {
     BattleScript_Iter(battleCtx, 1);
 
-    BattleScript_Jump(battleCtx, NARC_INDEX_BATTLE__SKILL__BE_SEQ, CURRENT_MOVE_DATA.effect);
+    int effect = CURRENT_MOVE_DATA.effect;
+
+    // Expansion: Sheer Force removes the secondary effect (hg-engine btl_scr_cmd_24)
+    if (Battler_Ability(battleCtx, battleCtx->attacker) == ABILITY_SHEER_FORCE) {
+        effect = Move_SheerForceEffect(battleCtx->moveCur, effect, NULL);
+    }
+
+    BattleScript_Jump(battleCtx, NARC_INDEX_BATTLE__SKILL__BE_SEQ, effect);
 
     return FALSE;
 }
@@ -5652,6 +5659,7 @@ static BOOL BtlCmd_EndOfTurnWeatherEffect(BattleSystem *battleSys, BattleContext
             && type1 != TYPE_GROUND && type2 != TYPE_GROUND
             && battleCtx->battleMons[battler].curHP
             && Battler_Ability(battleCtx, battler) != ABILITY_SAND_VEIL
+            && Battler_Ability(battleCtx, battler) != ABILITY_SAND_FORCE // Expansion
             && (battleCtx->battleMons[battler].moveEffectsMask & MOVE_EFFECT_NO_WEATHER_DAMAGE) == FALSE) {
             battleCtx->msgMoveTemp = MOVE_SANDSTORM;
             battleCtx->hpCalcTemp = BattleSystem_Divide(battleCtx->battleMons[battler].maxHP * -1, 16);
@@ -6885,7 +6893,7 @@ static BOOL BtlCmd_CalcWeightBasedPower(BattleSystem *battleSys, BattleContext *
     BattleScript_Iter(battleCtx, 1);
 
     int i = 0;
-    int monWeight = DEFENDING_MON.weight;
+    int monWeight = Battler_Weight(battleCtx, battleCtx->attacker, battleCtx->defender); // Expansion: Heavy/Light Metal
 
     for (; sWeightToPower[i][0] != 0xFFFF; i++) {
         if (sWeightToPower[i][0] >= monWeight) {
@@ -9552,8 +9560,8 @@ static BOOL BtlCmd_CalcHeavySlamPower(BattleSystem *battleSys, BattleContext *ba
 {
     BattleScript_Iter(battleCtx, 1);
 
-    u32 attackerWeight = ATTACKING_MON.weight;
-    u32 ratio = attackerWeight ? DEFENDING_MON.weight * 10000 / attackerWeight : 10000;
+    u32 attackerWeight = Battler_Weight(battleCtx, battleCtx->attacker, battleCtx->attacker);
+    u32 ratio = Battler_Weight(battleCtx, battleCtx->attacker, battleCtx->defender) * 10000 / attackerWeight;
 
     if (ratio <= 2000) {
         battleCtx->movePower = 120;

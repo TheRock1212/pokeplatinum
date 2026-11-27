@@ -1502,5 +1502,8 @@ int Battler_PledgeCombination(BattleContext *battleCtx, int battler, u16 move);
 int Battler_EffectChance(BattleSystem *battleSys, BattleContext *battleCtx);
 u8 *Battler_RageFistHits(BattleSystem *battleSys, BattleContext *battleCtx, int battler);
 u8 *Battler_BelchBerryEaten(BattleSystem *battleSys, BattleContext *battleCtx, int battler);
+int Move_SheerForceEffect(int move, int effect, BOOL *boosted);
+BOOL Battler_SheerForceBoosted(BattleContext *battleCtx, int battler, int move);
+int Battler_Weight(BattleContext *battleCtx, int attacker, int battler);
 
 #endif // POKEPLATINUM_BATTLE_BATTLE_LIB_H

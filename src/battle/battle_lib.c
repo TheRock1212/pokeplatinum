@@ -64,6 +64,7 @@ static void BattleAI_ClearKnownItem(BattleContext *battleCtx, u8 battler);
 static int ChooseTraceTarget(BattleSystem *battleSys, BattleContext *battleCtx, int defender1, int defender2);
 static BOOL MoveCannotTriggerAnticipation(BattleContext *battleCtx, int move);
 static int CalcMoveType(BattleSystem *battleSys, BattleContext *battleCtx, int item, int move);
+static int Battler_FaintedPartyMembers(BattleSystem *battleSys, int battler);
 
 static const Fraction sStatStageBoosts[];
 
@@ -2373,7 +2374,8 @@ int BattleSystem_CheckInvalidMoves(BattleSystem *battleSys, BattleContext *battl
             invalidMoves |= FlagIndex(i);
         }
 
-        if ((itemEffect == HOLD_EFFECT_CHOICE_ATK || itemEffect == HOLD_EFFECT_CHOICE_SPEED || itemEffect == HOLD_EFFECT_CHOICE_SPATK)
+        if ((itemEffect == HOLD_EFFECT_CHOICE_ATK || itemEffect == HOLD_EFFECT_CHOICE_SPEED || itemEffect == HOLD_EFFECT_CHOICE_SPATK
+                || Battler_Ability(battleCtx, battler) == ABILITY_GORILLA_TACTICS) // Expansion
             && (opMask & CHECK_INVALID_CHOICE_ITEM)) {
             if (Battler_SlotForMove(&battleCtx->battleMons[battler], battleCtx->battleMons[battler].moveEffectsData.choiceLockedMove) == LEARNED_MOVES_MAX) {
                 battleCtx->battleMons[battler].moveEffectsData.choiceLockedMove = MOVE_NONE;
@@ -2431,6 +2433,13 @@ BOOL BattleSystem_CanUseMove(BattleSystem *battleSys, BattleContext *battleCtx, 
         msgOut->tags = TAG_NICKNAME;
         msgOut->id = BattleStrings_Text_HgEngine1619; // "The effects of Throat Chop prevent {0} from using certain moves!"
         msgOut->params[0] = BattleSystem_NicknameTag(battleCtx, battler);
+        result = FALSE;
+    } else if (BattleSystem_CheckInvalidMoves(battleSys, battleCtx, battler, 0, CHECK_INVALID_CHOICE_ITEM) & FlagIndex(moveSlot)
+        && Battler_Ability(battleCtx, battler) == ABILITY_GORILLA_TACTICS) {
+        msgOut->tags = TAG_NICKNAME_MOVE;
+        msgOut->id = BattleStrings_Text_PokemonCanOnlyUseMove_Ally; // "{0} can only use {1}!" (Gorilla Tactics)
+        msgOut->params[0] = BattleSystem_NicknameTag(battleCtx, battler);
+        msgOut->params[1] = battleCtx->battleMons[battler].moveEffectsData.choiceLockedMove;
         result = FALSE;
     } else if (BattleSystem_CheckInvalidMoves(battleSys, battleCtx, battler, 0, CHECK_INVALID_CHOICE_ITEM) & FlagIndex(moveSlot)) {
         msgOut->tags = TAG_ITEM_MOVE;
@@ -2812,8 +2821,14 @@ int BattleSystem_ApplyTypeChart(BattleSystem *battleSys, BattleContext *battleCt
         && (battleCtx->battleStatusMask & SYSCTL_IGNORE_IMMUNITIES) == FALSE) {
         if ((*moveStatusMask & MOVE_STATUS_SUPER_EFFECTIVE) && movePower) {
             if (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_FILTER) == TRUE
-                || Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_SOLID_ROCK) == TRUE) {
+                || Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_SOLID_ROCK) == TRUE
+                || Battler_Ability(battleCtx, defender) == ABILITY_PRISM_ARMOR) { // Expansion
                 damage = BattleSystem_Divide(damage * 3, 4);
+            }
+
+            // Expansion: Neuroforce
+            if (Battler_Ability(battleCtx, attacker) == ABILITY_NEUROFORCE) {
+                damage = damage * 5 / 4;
             }
 
             if (attackerItemEffect == HOLD_EFFECT_POWER_UP_SE) {
@@ -4298,6 +4313,69 @@ int BattleSystem_TriggerEffectOnSwitch(BattleSystem *battleSys, BattleContext *b
                     battleCtx->battleMons[battler].pressureAnnounced = TRUE;
                     battleCtx->msgBattlerTemp = battler;
                     subscript = subscript_pressure;
+                    result = SWITCH_IN_CHECK_RESULT_BREAK;
+                    break;
+                }
+
+                // Expansion: Dark Aura, Fairy Aura, Aura Break (hg-engine SwitchInAbilityCheck)
+                if (battleCtx->battleMons[battler].pressureAnnounced == FALSE
+                    && battleCtx->battleMons[battler].curHP
+                    && (Battler_Ability(battleCtx, battler) == ABILITY_DARK_AURA
+                        || Battler_Ability(battleCtx, battler) == ABILITY_FAIRY_AURA
+                        || Battler_Ability(battleCtx, battler) == ABILITY_AURA_BREAK)) {
+                    battleCtx->battleMons[battler].pressureAnnounced = TRUE;
+                    battleCtx->msgBattlerTemp = battler;
+                    switch (Battler_Ability(battleCtx, battler)) {
+                    case ABILITY_DARK_AURA:
+                        subscript = subscript_handle_dark_aura_message;
+                        break;
+                    case ABILITY_FAIRY_AURA:
+                        subscript = subscript_handle_fairy_aura_message;
+                        break;
+                    default:
+                        subscript = subscript_handle_aura_break_message;
+                        break;
+                    }
+                    result = SWITCH_IN_CHECK_RESULT_BREAK;
+                    break;
+                }
+
+                // Expansion: the Ruin abilities announce the stat they weaken (Gen 9)
+                if (battleCtx->battleMons[battler].pressureAnnounced == FALSE
+                    && battleCtx->battleMons[battler].curHP
+                    && (Battler_Ability(battleCtx, battler) == ABILITY_TABLETS_OF_RUIN
+                        || Battler_Ability(battleCtx, battler) == ABILITY_SWORD_OF_RUIN
+                        || Battler_Ability(battleCtx, battler) == ABILITY_VESSEL_OF_RUIN
+                        || Battler_Ability(battleCtx, battler) == ABILITY_BEADS_OF_RUIN)) {
+                    switch (Battler_Ability(battleCtx, battler)) {
+                    case ABILITY_TABLETS_OF_RUIN:
+                        battleCtx->msgTemp = BATTLE_STAT_ATTACK;
+                        break;
+                    case ABILITY_SWORD_OF_RUIN:
+                        battleCtx->msgTemp = BATTLE_STAT_DEFENSE;
+                        break;
+                    case ABILITY_VESSEL_OF_RUIN:
+                        battleCtx->msgTemp = BATTLE_STAT_SP_ATTACK;
+                        break;
+                    default: // Beads of Ruin
+                        battleCtx->msgTemp = BATTLE_STAT_SP_DEFENSE;
+                        break;
+                    }
+                    battleCtx->battleMons[battler].pressureAnnounced = TRUE;
+                    battleCtx->msgBattlerTemp = battler;
+                    subscript = subscript_ruin_ability;
+                    result = SWITCH_IN_CHECK_RESULT_BREAK;
+                    break;
+                }
+
+                // Expansion: Supreme Overlord announces itself if a party member has fainted (Gen 9)
+                if (battleCtx->battleMons[battler].pressureAnnounced == FALSE
+                    && battleCtx->battleMons[battler].curHP
+                    && Battler_Ability(battleCtx, battler) == ABILITY_SUPREME_OVERLORD
+                    && Battler_FaintedPartyMembers(battleSys, battler) > 0) {
+                    battleCtx->battleMons[battler].pressureAnnounced = TRUE;
+                    battleCtx->msgBattlerTemp = battler;
+                    subscript = subscript_supreme_overlord;
                     result = SWITCH_IN_CHECK_RESULT_BREAK;
                     break;
                 }
@@ -6969,6 +7047,230 @@ u8 *Battler_BelchBerryEaten(BattleSystem *battleSys, BattleContext *battleCtx, i
     return &battleCtx->belchBerryEaten[party][battleCtx->selectedPartySlot[battler]];
 }
 
+/**
+ * @brief Sheer Force (hg-engine btl_scr_cmd_24_jumptocurmoveeffectscript): the effect script
+ * a move runs once its secondary effect is removed, and whether Sheer Force boosts it.
+ */
+int Move_SheerForceEffect(int move, int effect, BOOL *boosted)
+{
+    BOOL removed = TRUE;
+    int result = BATTLE_EFFECT_HIT;
+
+    switch (effect) {
+    case BATTLE_EFFECT_FLINCH_HIT:
+    case BATTLE_EFFECT_ALWAYS_FLINCH_FIRST_TURN_ONLY:
+    case BATTLE_EFFECT_RAISE_ALL_STATS_HIT:
+    case BATTLE_EFFECT_BLIZZARD:
+    case BATTLE_EFFECT_PARALYZE_HIT:
+    case BATTLE_EFFECT_LOWER_ATTACK_HIT:
+    case BATTLE_EFFECT_LOWER_SPEED_HIT:
+    case BATTLE_EFFECT_RAISE_SP_ATK_HIT:
+    case BATTLE_EFFECT_CONFUSE_HIT:
+    case BATTLE_EFFECT_LOWER_DEFENSE_HIT:
+    case BATTLE_EFFECT_LOWER_SP_DEF_HIT:
+    case BATTLE_EFFECT_BURN_HIT:
+    case BATTLE_EFFECT_FLINCH_BURN_HIT:
+    case BATTLE_EFFECT_RAISE_SPEED_HIT:
+    case BATTLE_EFFECT_POISON_HIT:
+    case BATTLE_EFFECT_FREEZE_HIT:
+    case BATTLE_EFFECT_FLINCH_FREEZE_HIT:
+    case BATTLE_EFFECT_RAISE_ATTACK_HIT:
+    case BATTLE_EFFECT_LOWER_ACCURACY_HIT:
+    case BATTLE_EFFECT_BADLY_POISON_HIT:
+    case BATTLE_EFFECT_LOWER_SP_ATK_HIT:
+    case BATTLE_EFFECT_RAISE_DEF_HIT:
+    case BATTLE_EFFECT_THROAT_CHOP:
+    case BATTLE_EFFECT_THUNDER:
+    case BATTLE_EFFECT_HURRICANE:
+    case BATTLE_EFFECT_FLINCH_PARALYZE_HIT:
+    case BATTLE_EFFECT_FLINCH_DOUBLE_DAMAGE_FLY_OR_BOUNCE:
+    case BATTLE_EFFECT_LOWER_SP_DEF_2_HIT:
+    case BATTLE_EFFECT_PREVENT_ESCAPE_HIT:
+    case BATTLE_EFFECT_THAW_AND_BURN_HIT:
+    case BATTLE_EFFECT_CHATTER:
+    case BATTLE_EFFECT_FLINCH_MINIMIZE_DOUBLE_HIT:
+    case BATTLE_EFFECT_TRI_ATTACK:
+    case BATTLE_EFFECT_PREVENT_HEALING_HIT:
+    case BATTLE_EFFECT_SANDSEAR_STORM:
+    case BATTLE_EFFECT_BLEAKWIND_STORM:
+    case BATTLE_EFFECT_WILDBOLT_STORM:
+        break;
+    case BATTLE_EFFECT_POISON_MULTI_HIT:
+        result = BATTLE_EFFECT_MULTI_HIT;
+        break;
+    case BATTLE_EFFECT_HIGH_CRITICAL_BURN_HIT:
+    case BATTLE_EFFECT_HIGH_CRITICAL_POISON_HIT:
+        result = BATTLE_EFFECT_HIGH_CRITICAL;
+        break;
+    case BATTLE_EFFECT_RECOIL_BURN_HIT:
+    case BATTLE_EFFECT_RECOIL_PARALYZE_HIT:
+        result = BATTLE_EFFECT_RECOIL_THIRD;
+        break;
+    default:
+        removed = FALSE;
+        result = effect;
+        break;
+    }
+
+    if (boosted != NULL) {
+        // these keep their effect but are still boosted
+        *boosted = removed
+            || move == MOVE_SPARKLING_ARIA
+            || move == MOVE_SPIRIT_SHACKLE
+            || move == MOVE_ANCHOR_SHOT
+            || move == MOVE_CEASELESS_EDGE
+            || move == MOVE_STONE_AXE
+            || move == MOVE_ELECTRO_SHOT;
+    }
+
+    return result;
+}
+
+/**
+ * @brief Whether this battler's Sheer Force boosts the move (and skips Life Orb / Shell Bell).
+ */
+BOOL Battler_SheerForceBoosted(BattleContext *battleCtx, int battler, int move)
+{
+    BOOL boosted = FALSE;
+
+    if (Battler_Ability(battleCtx, battler) == ABILITY_SHEER_FORCE) {
+        Move_SheerForceEffect(move, MOVE_DATA(move).effect, &boosted);
+    }
+
+    return boosted;
+}
+
+/**
+ * @brief Weight (in 0.1 kg) of a battler, with Heavy Metal / Light Metal (hg-engine GetPokemonWeight).
+ * The attacker's Mold Breaker ignores the target's ability.
+ */
+int Battler_Weight(BattleContext *battleCtx, int attacker, int battler)
+{
+    int weight = battleCtx->battleMons[battler].weight;
+    BOOL heavy, light;
+
+    if (attacker == battler) {
+        heavy = Battler_Ability(battleCtx, battler) == ABILITY_HEAVY_METAL;
+        light = Battler_Ability(battleCtx, battler) == ABILITY_LIGHT_METAL;
+    } else {
+        heavy = Battler_IgnorableAbility(battleCtx, attacker, battler, ABILITY_HEAVY_METAL);
+        light = Battler_IgnorableAbility(battleCtx, attacker, battler, ABILITY_LIGHT_METAL);
+    }
+
+    if (heavy) {
+        weight *= 2;
+    } else if (light) {
+        weight /= 2;
+    }
+
+    return weight < 1 ? 1 : weight;
+}
+
+static const u16 sBitingMoves[] = {
+    MOVE_BITE,
+    MOVE_CRUNCH,
+    MOVE_FIRE_FANG,
+    MOVE_FISHIOUS_REND,
+    MOVE_HYPER_FANG,
+    MOVE_ICE_FANG,
+    MOVE_JAW_LOCK,
+    MOVE_POISON_FANG,
+    MOVE_PSYCHIC_FANGS,
+    MOVE_THUNDER_FANG,
+};
+
+static const u16 sPulseMoves[] = {
+    MOVE_AURA_SPHERE,
+    MOVE_DARK_PULSE,
+    MOVE_DRAGON_PULSE,
+    MOVE_HEAL_PULSE,
+    MOVE_ORIGIN_PULSE,
+    MOVE_TERRAIN_PULSE,
+    MOVE_WATER_PULSE,
+};
+
+// the official slicing moves (hg-engine's list also has the claw moves, which are not slicing)
+static const u16 sSlicingMoves[] = {
+    MOVE_AERIAL_ACE,
+    MOVE_AIR_CUTTER,
+    MOVE_AIR_SLASH,
+    MOVE_AQUA_CUTTER,
+    MOVE_BEHEMOTH_BLADE,
+    MOVE_BITTER_BLADE,
+    MOVE_CEASELESS_EDGE,
+    MOVE_CROSS_POISON,
+    MOVE_CUT,
+    MOVE_FURY_CUTTER,
+    MOVE_KOWTOW_CLEAVE,
+    MOVE_LEAF_BLADE,
+    MOVE_MIGHTY_CLEAVE,
+    MOVE_NIGHT_SLASH,
+    MOVE_POPULATION_BOMB,
+    MOVE_PSYBLADE,
+    MOVE_PSYCHO_CUT,
+    MOVE_RAZOR_LEAF,
+    MOVE_RAZOR_SHELL,
+    MOVE_SACRED_SWORD,
+    MOVE_SECRET_SWORD,
+    MOVE_SLASH,
+    MOVE_SOLAR_BLADE,
+    MOVE_STONE_AXE,
+    MOVE_TACHYON_CUTTER,
+    MOVE_X_SCISSOR,
+};
+
+static BOOL Move_InList(const u16 *list, int count, int move)
+{
+    for (int i = 0; i < count; i++) {
+        if (list[i] == move) {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
+// Analytic: every other Pokémon on the field has already moved this turn
+static BOOL Battler_MovesLast(BattleSystem *battleSys, BattleContext *battleCtx, int attacker)
+{
+    for (int i = 0; i < BattleSystem_GetMaxBattlers(battleSys); i++) {
+        if (i != attacker && battleCtx->battleMons[i].curHP && Battler_MovedThisTurn(battleCtx, i) == FALSE) {
+            return FALSE;
+        }
+    }
+
+    return TRUE;
+}
+
+// Supreme Overlord: fainted Pokémon in the user's party, at most 5
+static int Battler_FaintedPartyMembers(BattleSystem *battleSys, int battler)
+{
+    int fainted = 0;
+
+    for (int i = 0; i < BattleSystem_GetPartyCount(battleSys, battler); i++) {
+        Pokemon *mon = BattleSystem_GetPartyPokemon(battleSys, battler, i);
+        int species = Pokemon_GetValue(mon, MON_DATA_SPECIES_OR_EGG, NULL);
+
+        if (species != SPECIES_NONE && species != SPECIES_EGG && Pokemon_GetValue(mon, MON_DATA_HP, NULL) == 0) {
+            fainted++;
+        }
+    }
+
+    return fainted > 5 ? 5 : fainted;
+}
+
+// the partner of a battler in a double battle, if it is on the field; otherwise BATTLER_NONE
+static int Battler_AlivePartner(BattleSystem *battleSys, BattleContext *battleCtx, int battler)
+{
+    int partner = BattleSystem_GetPartner(battleSys, battler);
+
+    if (partner == battler || partner >= BattleSystem_GetMaxBattlers(battleSys) || battleCtx->battleMons[partner].curHP == 0) {
+        return BATTLER_NONE;
+    }
+
+    return partner;
+}
+
 static u16 Expansion_ModifyMovePower(BattleSystem *battleSys, BattleContext *battleCtx, u32 fieldConditions, int move, u16 power, int attacker, int defender)
 {
     u16 attackerSpeed, defenderSpeed;
@@ -7247,6 +7549,194 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
     }
 
     moveClass = MOVE_DATA(move).class;
+
+    // Expansion: abilities that change the power or the attacking / defending stats
+    // (hg-engine CalcBaseDamageInternal, steps 2-4)
+    {
+        BOOL contact = (MOVE_DATA(move).flags & MOVE_FLAG_MAKES_CONTACT) != FALSE;
+        int attackerPartner = Battler_AlivePartner(battleSys, battleCtx, attacker);
+        int partnerAbility = attackerPartner != BATTLER_NONE ? Battler_Ability(battleCtx, attackerPartner) : ABILITY_NONE;
+
+        if (Battler_SheerForceBoosted(battleCtx, attacker, move)) {
+            movePower = movePower * 13 / 10;
+        }
+
+        switch (attackerParams.ability) {
+        case ABILITY_SAND_FORCE:
+            if (NO_CLOUD_NINE && (fieldConditions & FIELD_CONDITION_SANDSTORM)
+                && (moveType == TYPE_GROUND || moveType == TYPE_ROCK || moveType == TYPE_STEEL)) {
+                movePower = movePower * 13 / 10;
+            }
+            break;
+        case ABILITY_ANALYTIC:
+            if (MOVE_DATA(move).effect != BATTLE_EFFECT_HIT_IN_3_TURNS && Battler_MovesLast(battleSys, battleCtx, attacker)) {
+                movePower = movePower * 13 / 10;
+            }
+            break;
+        case ABILITY_TOUGH_CLAWS:
+            if (contact) {
+                movePower = movePower * 13 / 10;
+            }
+            break;
+        case ABILITY_FLARE_BOOST:
+            if ((attackerParams.statusMask & MON_CONDITION_BURN) && moveClass == CLASS_SPECIAL) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        case ABILITY_TOXIC_BOOST:
+            if ((attackerParams.statusMask & MON_CONDITION_ANY_POISON) && moveClass == CLASS_PHYSICAL) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        case ABILITY_STRONG_JAW:
+            if (Move_InList(sBitingMoves, NELEMS(sBitingMoves), move)) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        case ABILITY_MEGA_LAUNCHER:
+            if (Move_InList(sPulseMoves, NELEMS(sPulseMoves), move)) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        case ABILITY_SHARPNESS:
+            if (Move_InList(sSlicingMoves, NELEMS(sSlicingMoves), move)) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        case ABILITY_PUNK_ROCK:
+            if (Move_IsSoundBased(move)) {
+                movePower = movePower * 13 / 10;
+            }
+            break;
+        case ABILITY_STAKEOUT:
+            // the target was switched in this turn
+            if (battleCtx->battlerActions[defender][BATTLE_ACTION_SELECTED_COMMAND] == PLAYER_INPUT_PARTY) {
+                movePower *= 2;
+            }
+            break;
+        case ABILITY_SUPREME_OVERLORD:
+            // Gen 9: +10% for each fainted party member, at most 5
+            movePower = movePower * (10 + Battler_FaintedPartyMembers(battleSys, attacker)) / 10;
+            break;
+        case ABILITY_STEELY_SPIRIT:
+            if (moveType == TYPE_STEEL) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        }
+
+        switch (partnerAbility) {
+        case ABILITY_POWER_SPOT:
+            movePower = movePower * 13 / 10;
+            break;
+        case ABILITY_BATTERY:
+            if (moveClass == CLASS_SPECIAL) {
+                movePower = movePower * 13 / 10;
+            }
+            break;
+        case ABILITY_STEELY_SPIRIT: // stacks with the user's own
+            if (moveType == TYPE_STEEL) {
+                movePower = movePower * 15 / 10;
+            }
+            break;
+        }
+
+        // Dark Aura / Fairy Aura on the field: x1.33, reversed to x0.75 by Aura Break
+        if ((moveType == TYPE_DARK && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_DARK_AURA))
+            || (moveType == TYPE_FAIRY && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_FAIRY_AURA))) {
+            if (BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_AURA_BREAK)) {
+                movePower = movePower * 3072 / 4096;
+            } else {
+                movePower = movePower * 5448 / 4096;
+            }
+        }
+
+        // attacking stat
+        switch (attackerParams.ability) {
+        case ABILITY_DEFEATIST:
+            if (attackerParams.curHP <= attackerParams.maxHP / 2) {
+                attackStat /= 2;
+                spAttackStat /= 2;
+            }
+            break;
+        case ABILITY_STEELWORKER:
+            if (moveType == TYPE_STEEL) {
+                attackStat = attackStat * 15 / 10;
+                spAttackStat = spAttackStat * 15 / 10;
+            }
+            break;
+        case ABILITY_GORILLA_TACTICS:
+            attackStat = attackStat * 15 / 10;
+            break;
+        case ABILITY_DRAGONS_MAW:
+            if (moveType == TYPE_DRAGON) {
+                attackStat = attackStat * 15 / 10;
+                spAttackStat = spAttackStat * 15 / 10;
+            }
+            break;
+        case ABILITY_TRANSISTOR:
+            if (moveType == TYPE_ELECTRIC) {
+                attackStat = attackStat * 13 / 10;
+                spAttackStat = spAttackStat * 13 / 10;
+            }
+            break;
+        case ABILITY_ROCKY_PAYLOAD:
+            if (moveType == TYPE_ROCK) {
+                attackStat = attackStat * 15 / 10;
+                spAttackStat = spAttackStat * 15 / 10;
+            }
+            break;
+        case ABILITY_WATER_BUBBLE:
+            if (moveType == TYPE_WATER) {
+                attackStat *= 2;
+                spAttackStat *= 2;
+            }
+            break;
+        case ABILITY_ORICHALCUM_PULSE:
+            if (NO_CLOUD_NINE && (fieldConditions & FIELD_CONDITION_SUNNY)) {
+                attackStat = attackStat * 5461 / 4096;
+            }
+            break;
+        case ABILITY_HADRON_ENGINE:
+            if (battleCtx->terrain == ELECTRIC_TERRAIN && battleCtx->terrainTurns) {
+                spAttackStat = spAttackStat * 5461 / 4096;
+            }
+            break;
+        }
+
+        if ((moveType == TYPE_FIRE && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_WATER_BUBBLE) == TRUE)
+            || (moveType == TYPE_GHOST && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_PURIFYING_SALT) == TRUE)) {
+            attackStat /= 2;
+            spAttackStat /= 2;
+        }
+
+        // the Ruin abilities lower that stat of every other Pokémon on the field by 25%
+        if (attackerParams.ability != ABILITY_TABLETS_OF_RUIN
+            && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_TABLETS_OF_RUIN)) {
+            attackStat = attackStat * 3 / 4;
+        }
+        if (attackerParams.ability != ABILITY_VESSEL_OF_RUIN
+            && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_VESSEL_OF_RUIN)) {
+            spAttackStat = spAttackStat * 3 / 4;
+        }
+
+        // defending stat
+        if (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_FUR_COAT) == TRUE) {
+            defenseStat *= 2;
+        }
+        if (battleCtx->terrain == GRASSY_TERRAIN && battleCtx->terrainTurns
+            && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_GRASS_PELT) == TRUE) {
+            defenseStat = defenseStat * 15 / 10;
+        }
+        if (defenderParams.ability != ABILITY_SWORD_OF_RUIN
+            && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_SWORD_OF_RUIN)) {
+            defenseStat = defenseStat * 3 / 4;
+        }
+        if (defenderParams.ability != ABILITY_BEADS_OF_RUIN
+            && BattleSystem_CountAbility(battleSys, battleCtx, COUNT_ALIVE_BATTLERS, 0, ABILITY_BEADS_OF_RUIN)) {
+            spDefenseStat = spDefenseStat * 3 / 4;
+        }
+    }
 
     if (attackerParams.ability == ABILITY_HUGE_POWER || attackerParams.ability == ABILITY_PURE_POWER) {
         attackStat = attackStat * 2;
@@ -7638,6 +8128,35 @@ int BattleSystem_CalcMoveDamage(BattleSystem *battleSys,
 
     if (BattleMon_Get(battleCtx, attacker, BATTLEMON_FLASH_FIRE, NULL) && moveType == TYPE_FIRE) {
         damage = damage * 15 / 10;
+    }
+
+    // Expansion: final modifiers of the target's abilities (hg-engine CalcDamageOverall, step 6.9)
+    {
+        int defenderPartner = Battler_AlivePartner(battleSys, battleCtx, defender);
+
+        if (defenderParams.curHP == defenderParams.maxHP
+            && (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_MULTISCALE) == TRUE
+                || defenderParams.ability == ABILITY_SHADOW_SHIELD)) {
+            damage /= 2;
+        }
+        if (Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_FLUFFY) == TRUE) {
+            if (MOVE_DATA(move).flags & MOVE_FLAG_MAKES_CONTACT) {
+                damage /= 2;
+            }
+            if (moveType == TYPE_FIRE) {
+                damage *= 2;
+            }
+        }
+        if (Move_IsSoundBased(move) && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_PUNK_ROCK) == TRUE) {
+            damage /= 2;
+        }
+        if (moveClass == CLASS_SPECIAL && Battler_IgnorableAbility(battleCtx, attacker, defender, ABILITY_ICE_SCALES) == TRUE) {
+            damage /= 2;
+        }
+        if (defenderPartner != BATTLER_NONE
+            && Battler_IgnorableAbility(battleCtx, attacker, defenderPartner, ABILITY_FRIEND_GUARD) == TRUE) {
+            damage = damage * 3 / 4;
+        }
     }
 
     if (battleCtx->battleMons[defender].moveEffectsData.glaiveRush) {
