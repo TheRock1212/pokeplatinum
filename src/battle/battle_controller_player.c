@@ -4190,7 +4190,6 @@ enum AfterMoveMessageState {
     MULTI_HIT_TRIGGER_ABILITY,
     MULTI_HIT_STATUS,
     MULTI_HIT_EXTRA_FLINCH,
-    MULTI_HIT_PARITY,
 };
 
 static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, BattleContext *battleCtx)
@@ -4346,12 +4345,6 @@ static void BattleControllerPlayer_AfterMoveMessage(BattleSystem *battleSys, Bat
         case MULTI_HIT_EXTRA_FLINCH:
             battleCtx->afterMoveMessageState++;
             if (BattleControllerPlayer_CheckExtraFlinch(battleSys, battleCtx) == TRUE) {
-                return;
-            }
-
-        case MULTI_HIT_PARITY:
-            battleCtx->afterMoveMessageState++;
-            if (BattleControllerPlayer_ParityAfterHit(battleSys, battleCtx) == TRUE) {
                 return;
             }
 
@@ -5602,11 +5595,10 @@ static void Expansion_DragonDartsTarget(BattleSystem *battleSys, BattleContext *
 
 /**
  * @brief Expansion (hg-engine ServerDoPostMoveEffects): Flame Burst hurts the target's ally for 1/16
- * of its max HP; Scale Shot lowers the user's Defense and raises its Speed after the last hit.
+ * of its max HP. (Scale Shot is already handled by subscript_hit_x_times.)
  */
 static BOOL BattleControllerPlayer_ParityAfterHit(BattleSystem *battleSys, BattleContext *battleCtx)
 {
-    int attacker = battleCtx->attacker;
     int defender = battleCtx->defender;
 
     if (defender == BATTLER_NONE || (battleCtx->moveStatusFlags & MOVE_STATUS_DID_NOT_HIT)) {
@@ -5632,14 +5624,6 @@ static BOOL BattleControllerPlayer_ParityAfterHit(BattleSystem *battleSys, Battl
         }
         battleCtx->hpCalcTemp *= -1;
         LOAD_SUBSEQ(subscript_handle_flame_burst_hit);
-    } else if (battleCtx->moveCur == MOVE_SCALE_SHOT) {
-        if (ATTACKING_MON.curHP == 0
-            || (ATTACKING_MON.statBoosts[BATTLE_STAT_DEFENSE] == 0 && ATTACKING_MON.statBoosts[BATTLE_STAT_SPEED] == 12)) {
-            return FALSE;
-        }
-        battleCtx->sideEffectType = SIDE_EFFECT_TYPE_INDIRECT;
-        battleCtx->sideEffectMon = attacker;
-        LOAD_SUBSEQ(subscript_user_def_down_1_speed_up_1);
     } else {
         return FALSE;
     }
