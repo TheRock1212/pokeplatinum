@@ -71,6 +71,21 @@ BOOL SystemFlag_CheckGameCompleted(VarsFlags *varsFlags)
     return CheckFlag(varsFlags, FLAG_GAME_COMPLETED);
 }
 
+void SystemFlag_SetInfiniteRepel(VarsFlags *varsFlags)
+{
+    SetFlag(varsFlags, FLAG_INFINITE_REPEL);
+}
+
+void SystemFlag_ClearInfiniteRepel(VarsFlags *varsFlags)
+{
+    ClearFlag(varsFlags, FLAG_INFINITE_REPEL);
+}
+
+BOOL SystemFlag_CheckInfiniteRepel(VarsFlags *varsFlags)
+{
+    return CheckFlag(varsFlags, FLAG_INFINITE_REPEL);
+}
+
 void SystemFlag_SetHasPartner(VarsFlags *varsFlags)
 {
     SetFlag(varsFlags, FLAG_HAS_PARTNER);

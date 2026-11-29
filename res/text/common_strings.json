@@ -873,6 +873,24 @@
         "It will be fixed if you enter the\n",
         "Hall of Fame again.\r"
       ]
+    },
+    {
+      "id": "CommonStrings_Text_InfiniteRepelOn",
+      "en_US": [
+        "Infinite Repel is on!\n",
+        "Weaker wild Pokémon won’t appear."
+      ]
+    },
+    {
+      "id": "CommonStrings_Text_InfiniteRepelOff",
+      "en_US": "Infinite Repel is off."
+    },
+    {
+      "id": "CommonStrings_Text_NoMovesToRemember",
+      "en_US": [
+        "There are no moves that {STRVAR_1 1, 0, 0}\n",
+        "can remember."
+      ]
     }
   ]
 }

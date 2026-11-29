@@ -862,3 +862,28 @@ static BOOL FieldMoves_ChatterTask(FieldTask *taskMan)
 
     return FALSE;
 }
+
+static BOOL FieldMoves_MoveReminderTask(FieldTask *taskMan)
+{
+    FieldMoveTaskData *taskData = FieldTask_GetEnv(taskMan);
+    FieldSystem *fieldSystem = FieldTask_GetFieldSystem(taskMan);
+
+    ScriptManager_Change(taskMan, SCRIPT_ID(COMMON_SCRIPTS, 60), NULL);
+    FieldSystem_SetScriptParameters(fieldSystem, taskData->fieldMoveMon.fieldMonId, 0, 0, 0);
+    FieldMoves_FreeTaskData(taskData);
+
+    return 0;
+}
+
+// the party menu's Move Reminder entry: same as Flash, with the Move Reminder script
+void FieldMoves_SetMoveReminderTask(FieldMovePokemon *fieldMoveMon, const FieldMoveContext *fieldMoveContext)
+{
+    StartMenu *menu = FieldTask_GetEnv(fieldMoveMon->fieldTask);
+    FieldMoveTaskData *taskData = FieldMoves_AllocateTaskData(fieldMoveMon, fieldMoveContext);
+
+    FieldSystem_StartFieldMap(fieldMoveContext->fieldSystem);
+
+    menu->callback = FieldMoves_MoveReminderTask;
+    menu->taskData = taskData;
+    menu->state = START_MENU_STATE_NEW_TASK;
+}

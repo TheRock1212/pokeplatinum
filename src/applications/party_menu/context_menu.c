@@ -52,6 +52,7 @@ static void PartyMenu_SelectTeleport(PartyMenuApplication *application, int *par
 static void PartyMenu_SelectDig(PartyMenuApplication *application, int *partyMenuState);
 static void PartyMenu_SelectSweetScent(PartyMenuApplication *application, int *partyMenuState);
 static void PartyMenu_SelectChatter(PartyMenuApplication *application, int *partyMenuState);
+static void PartyMenu_SelectRelearn(PartyMenuApplication *application, int *partyMenuState);
 static void PartyMenu_SelectMilkDrink(PartyMenuApplication *application, int *partyMenuState);
 static void PartyMenu_SelectSoftboiled(PartyMenuApplication *application, int *partyMenuState);
 static void PartyMenu_SetBallCapsuleAction(PartyMenuApplication *application, int *partyMenuState);
@@ -116,6 +117,7 @@ enum {
     ACTION_MILK_DRINK,
     ACTION_SOFTBOILED,
     ACTION_CANCEL_3,
+    ACTION_RELEARN, // == PARTY_MENU_ENTRY_RELEARN
 
     ACTION_MAX,
 };
@@ -154,6 +156,7 @@ static const union PartyMenuActionFunc sPartyMenuActions[ACTION_MAX] = {
     [ACTION_MILK_DRINK] =  PartyMenu_SelectMilkDrink,
     [ACTION_SOFTBOILED] =  PartyMenu_SelectSoftboiled,
     [ACTION_CANCEL_3] =    { .raw = MENU_CANCEL },
+    [ACTION_RELEARN] =     PartyMenu_SelectRelearn,
 };
 // clang-format on
 
@@ -989,6 +992,15 @@ static void PartyMenu_SelectChatter(PartyMenuApplication *application, int *part
 {
     application->partyMenu->menuSelectionResult = PARTY_MENU_EXIT_CODE_CHATTER;
     PartyMenu_SelectFieldMove(application, partyMenuState);
+}
+
+// closes the party menu like a usable field move; the start menu then runs the Move Reminder script
+static void PartyMenu_SelectRelearn(PartyMenuApplication *application, int *partyMenuState)
+{
+    application->partyMenu->menuSelectionResult = PARTY_MENU_EXIT_CODE_MOVE_REMINDER;
+    Menu_Free(application->contextMenu, NULL);
+    StringList_Free(application->contextMenuChoices);
+    *partyMenuState = PARTY_MENU_STATE_FADE_OUT;
 }
 
 static void PartyMenu_SelectMilkDrink(PartyMenuApplication *application, int *partyMenuState)

@@ -37,4 +37,7 @@
 
 #define LEVEL_UP_MOVESET_TERMINATOR 0xffff
 
+// a Pokemon is shiny when the XOR of the halves of its OT ID and personality is below this: 16 = 1/4096 (Gen 6+)
+#define SHINY_ODDS 16
+
 #endif // POKEPLATINUM_CONSTANTS_POKEMON_H

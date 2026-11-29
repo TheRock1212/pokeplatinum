@@ -750,6 +750,7 @@ void PartyMenu_LoadContextMenuStrings(PartyMenuApplication *application)
     LoadMenuString(PartyMenu_Text_Enter, PARTY_MENU_STR_ENTER_2);
     LoadMenuString(PartyMenu_Text_Set, PARTY_MENU_STR_SET);
     LoadMenuString(PartyMenu_Text_ContextConfirm, PARTY_MENU_STR_CONFIRM);
+    LoadMenuString(PartyMenu_Text_Relearn, PARTY_MENU_STR_RELEARN);
 
 #undef LoadMenuString
 }
@@ -778,7 +779,12 @@ void PartyMenu_DrawContextMenu(PartyMenuApplication *application, const u8 *entr
 
     u16 numFieldMoves = 0;
     for (u16 i = 0; i < numEntries; i++) {
-        if (entries[i] >= PARTY_MENU_STR_MOVE0) {
+        if (entries[i] == PARTY_MENU_ENTRY_RELEARN) {
+            StringList_AddFromString(
+                application->contextMenuChoices,
+                application->menuStrings[PARTY_MENU_STR_RELEARN],
+                PartyMenu_GetAction(entries[i]));
+        } else if (entries[i] >= PARTY_MENU_STR_MOVE0) {
             StringList_AddFromString(
                 application->contextMenuChoices,
                 application->menuStrings[PARTY_MENU_STR_MOVE0 + numFieldMoves],

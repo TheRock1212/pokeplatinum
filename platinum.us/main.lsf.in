@@ -349,6 +349,7 @@ Static main
 	Object src/poffin_berry_selection_context.c
 	Object src/geonet_locations.c
 	Object src/move_reminder_data.c
+	Object src/level_cap.c
 	Object src/easy_chat_word_list.c
 	Object src/poketch_memory.c
 	Object src/unk_02099DFC.c

@@ -53,6 +53,7 @@
 #include "player_avatar.h"
 #include "player_move.h"
 #include "pokemon.h"
+#include "special_encounter.h"
 #include "pokeradar.h"
 #include "save_player.h"
 #include "script_manager.h"
@@ -84,6 +85,7 @@ static BOOL Field_UpdateSafari(FieldSystem *fieldSystem);
 static BOOL Field_UpdateVsSeeker(FieldSystem *fieldSystem);
 static BOOL Field_UpdatePokeRadar(FieldSystem *fieldSystem);
 static BOOL Field_CheckSign(FieldSystem *fieldSystem);
+static void FieldSystem_ToggleInfiniteRepel(FieldSystem *fieldSystem);
 static BOOL Field_UpdateRepel(FieldSystem *fieldSystem);
 static BOOL Field_UpdateFriendship(FieldSystem *fieldSystem);
 static void Field_CalculateFriendship(FieldSystem *fieldSystem);
@@ -111,6 +113,7 @@ static void FieldInput_Clear(FieldInput *input)
     input->dummy3 = FALSE;
     input->dummy4 = FALSE;
     input->dummy5 = FALSE;
+    input->infiniteRepel = FALSE;
     input->playerDir = DIR_NONE;
     input->transitionDir = DIR_NONE;
 }
@@ -133,6 +136,10 @@ void FieldInput_Update(FieldInput *input, FieldSystem *fieldSystem, u16 pressedK
 
         if (pressedKeys & PAD_BUTTON_Y) {
             input->registeredItem = TRUE;
+        }
+
+        if (pressedKeys & PAD_BUTTON_SELECT) {
+            input->infiniteRepel = TRUE;
         }
 
         if (pressedKeys & PAD_BUTTON_A) {
@@ -330,6 +337,11 @@ BOOL FieldInput_Process(const FieldInput *input, FieldSystem *fieldSystem)
         return TRUE;
     }
 
+    if (input->infiniteRepel) {
+        FieldSystem_ToggleInfiniteRepel(fieldSystem);
+        return TRUE;
+    }
+
     if (input->menu && FieldSystem_IsInValidLocation(fieldSystem) == TRUE) {
         Sound_PlayEffect(SEQ_SE_DP_WIN_OPEN_sseq);
         StartMenu_Open(fieldSystem);
@@ -337,6 +349,22 @@ BOOL FieldInput_Process(const FieldInput *input, FieldSystem *fieldSystem)
     }
 
     return FALSE;
+}
+
+static void FieldSystem_ToggleInfiniteRepel(FieldSystem *fieldSystem)
+{
+    VarsFlags *varsFlags = SaveData_GetVarsFlags(fieldSystem->saveData);
+    u8 *repelSteps = SpecialEncounter_GetRepelSteps(SaveData_GetSpecialEncounters(fieldSystem->saveData));
+
+    if (SystemFlag_CheckInfiniteRepel(varsFlags)) {
+        SystemFlag_ClearInfiniteRepel(varsFlags);
+        *repelSteps = 0;
+        ScriptManager_Set(fieldSystem, SCRIPT_ID(COMMON_SCRIPTS, 59), NULL);
+    } else {
+        SystemFlag_SetInfiniteRepel(varsFlags);
+        *repelSteps = INFINITE_REPEL_STEPS;
+        ScriptManager_Set(fieldSystem, SCRIPT_ID(COMMON_SCRIPTS, 58), NULL);
+    }
 }
 
 static BOOL Field_CheckSign(FieldSystem *fieldSystem)

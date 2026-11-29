@@ -1816,6 +1816,12 @@ static u8 GetContextMenuEntriesForPartyMon(PartyMenuApplication *application, u8
                 }
             }
 
+            // Move Reminder, if it fits with Switch, Item and Cancel in the 8 entries of the buffer
+            if (count + 4 <= 8) {
+                menuEntriesBuffer[count] = PARTY_MENU_ENTRY_RELEARN;
+                count++;
+            }
+
             menuEntriesBuffer[count] = 0;
             count++;
 

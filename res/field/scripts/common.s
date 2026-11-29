@@ -90,6 +90,9 @@
     ScriptEntry CommonScript_SetLookerBGM
     ScriptEntry CommonScript_FadeToDefaultMusic_4
     ScriptEntry CommonScript_GriseousOrbCouldNotBeRemoved
+    ScriptEntry CommonScript_InfiniteRepelOn
+    ScriptEntry CommonScript_InfiniteRepelOff
+    ScriptEntry CommonScript_PartyMenuMoveReminder
     ScriptEntryEnd
 
 CommonScript_Dummy2010:
@@ -1704,3 +1707,43 @@ CommonScript_GriseousOrbCouldNotBeRemoved:
     End
 
     .balign 4, 0
+
+CommonScript_InfiniteRepelOn:
+    PlaySE SE_CONFIRM_sseq_3
+    LockAll
+    Message CommonStrings_Text_InfiniteRepelOn
+    WaitABPress
+    CloseMessage
+    ReleaseAll
+    End
+
+CommonScript_InfiniteRepelOff:
+    PlaySE SE_CONFIRM_sseq_3
+    LockAll
+    Message CommonStrings_Text_InfiniteRepelOff
+    WaitABPress
+    CloseMessage
+    ReleaseAll
+    End
+
+CommonScript_PartyMenuMoveReminder:
+    LockAll
+    CheckHasLearnableReminderMoves VAR_RESULT, VAR_0x8000
+    GoToIfEq VAR_RESULT, FALSE, CommonScript_PartyMenuMoveReminder_NoMoves
+    FadeScreenOut
+    WaitFadeScreen
+    OpenMoveReminderMenu VAR_0x8000
+    CheckLearnedReminderMove VAR_RESULT
+    ReturnToField
+    FadeScreenIn
+    WaitFadeScreen
+    ReleaseAll
+    End
+
+CommonScript_PartyMenuMoveReminder_NoMoves:
+    BufferPartyMonNickname 0, VAR_0x8000
+    Message CommonStrings_Text_NoMovesToRemember
+    WaitABPress
+    CloseMessage
+    ReleaseAll
+    End

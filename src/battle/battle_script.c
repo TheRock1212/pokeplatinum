@@ -46,6 +46,7 @@
 #include "flags.h"
 #include "heap.h"
 #include "item.h"
+#include "level_cap.h"
 #include "message.h"
 #include "move_table.h"
 #include "overlay_manager.h"
@@ -10649,7 +10650,9 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
         u32 totalExp = 0;
         msg.id = BattleStrings_Text_PokemonGainedExpPoints; // "{0} gained {1} Exp. Points!"
 
-        if (Pokemon_GetValue(mon, MON_DATA_HP, NULL) && Pokemon_GetValue(mon, MON_DATA_LEVEL, NULL) != MAX_POKEMON_LEVEL) {
+        u32 levelCap = LevelCap_Get();
+
+        if (Pokemon_GetValue(mon, MON_DATA_HP, NULL) && Pokemon_GetValue(mon, MON_DATA_LEVEL, NULL) < levelCap) {
             if (data->battleCtx->sideGetExpMask[battler] & FlagIndex(slot)) {
                 totalExp = data->battleCtx->gainedExp;
             }
@@ -10678,6 +10681,13 @@ static void BattleScript_GetExpTask(SysTask *task, void *inData)
 
             u32 newExp = Pokemon_GetValue(mon, MON_DATA_EXPERIENCE, NULL);
             data->tmpData[GET_EXP_NEW_EXP] = newExp - Pokemon_GetCurrentLevelBaseExp(mon);
+
+            // stop at the level cap
+            u32 capExp = Pokemon_GetSpeciesBaseExpAt(Pokemon_GetValue(mon, MON_DATA_SPECIES, NULL), levelCap);
+            if (newExp + totalExp > capExp) {
+                totalExp = capExp > newExp ? capExp - newExp : 0;
+            }
+
             newExp += totalExp;
 
             if (slot == data->battleCtx->selectedPartySlot[expBattler]) {

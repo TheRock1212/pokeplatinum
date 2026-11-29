@@ -102,8 +102,12 @@ enum PartyMenuExitCodes {
     PARTY_MENU_EXIT_CODE_TELEPORT,
     PARTY_MENU_EXIT_CODE_DIG,
     PARTY_MENU_EXIT_CODE_SWEET_SCENT,
-    PARTY_MENU_EXIT_CODE_CHATTER
+    PARTY_MENU_EXIT_CODE_CHATTER,
+    PARTY_MENU_EXIT_CODE_MOVE_REMINDER,
 };
+
+// context menu entry that opens the Move Reminder (an action id after the field moves, see context_menu.c)
+#define PARTY_MENU_ENTRY_RELEARN 32
 
 #define PARTY_MENU_MODE_HIDE_CANCEL_FLAG (1 << 7)
 
@@ -172,6 +176,7 @@ enum PartyMenuString {
     PARTY_MENU_STR_MOVE1,
     PARTY_MENU_STR_MOVE2,
     PARTY_MENU_STR_MOVE3,
+    PARTY_MENU_STR_RELEARN,
 
     NUM_PARTY_MENU_STRS,
 };

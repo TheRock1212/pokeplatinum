@@ -1113,6 +1113,12 @@ BOOL StartMenu_ExitPartyMenu(FieldTask *fieldTask)
         FieldMoveTask task = (FieldMoveTask)FieldMove_GetTaskOrError(FIELD_MOVE_TASK, fieldMoveMon.fieldMove);
         task(&fieldMoveMon, &menu->fieldMoveContext);
         break;
+    case PARTY_MENU_EXIT_CODE_MOVE_REMINDER:
+        fieldMoveMon.fieldMove = 0;
+        fieldMoveMon.fieldMonId = partyMenu->selectedMonSlot;
+        fieldMoveMon.fieldTask = fieldTask;
+        FieldMoves_SetMoveReminderTask(&fieldMoveMon, &menu->fieldMoveContext);
+        break;
     case PARTY_MENU_EXIT_CODE_RETURN_TO_BAG:
         menu->taskData = FieldSystem_OpenBag(fieldSystem, &menu->itemUseCtx);
         StartMenu_SetCallback(menu, StartMenu_ExitBag);
